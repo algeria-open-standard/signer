@@ -1,0 +1,11 @@
+# AOS Signer: the SHA-256 of each published build.
+# Written by scripts/checksums.mjs from the built files. Do not edit by hand.
+# The site of the key directory shows the same value beside its download.
+#
+# To check a file on Windows, in PowerShell:
+#   (Get-FileHash .\<file> -Algorithm SHA256).Hash.ToLower()
+# On Linux:
+#   sha256sum <file>
+#
+# version  size in bytes  sha-256  file
+0.1.0  13906944  2a0b611e2672569198b59821f32482498c6822fef8775c5ce3c06e848da3c214  aos-signer-0.1.0-windows-amd64.exe

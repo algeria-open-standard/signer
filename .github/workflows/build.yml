@@ -1,0 +1,103 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Interface
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec tsc
+          pnpm exec oxlint src
+          pnpm exec vite build
+      - name: Linux libraries
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+      - name: Tests
+        run: |
+          go vet ./...
+          go test ./internal/...
+
+  linux:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Linux libraries
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+      - name: Interface
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile && pnpm exec vite build
+      - name: Build
+        run: go build -tags production -trimpath -buildvcs=false -ldflags="-w -s" -o bin/aos-signer .
+      - name: Checksum
+        run: cd bin && sha256sum aos-signer > aos-signer.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aos-signer-linux-amd64
+          path: bin/
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Interface
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile && pnpm exec vite build
+      - name: Icon and version resource
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out wails_windows_amd64.syso
+      - name: Build
+        run: go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui" -o bin/aos-signer.exe .
+      - name: Checksum
+        shell: bash
+        run: cd bin && sha256sum aos-signer.exe > aos-signer.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aos-signer-windows-amd64
+          path: bin/

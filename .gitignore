@@ -1,0 +1,9 @@
+.task
+.wails
+.scratch
+bin
+frontend/dist
+frontend/node_modules
+*.syso
+*.log
+frontend/*.tsbuildinfo

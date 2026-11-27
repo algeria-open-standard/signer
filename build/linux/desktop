@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=AOS Signer
+Comment=Create a seal key, keep it on your own computer, seal and verify files in Algeria Open Standard formats
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/aos-signer.exe %u
+Terminal=false
+Type=Application
+Icon=aos-signer.exe
+Categories=Utility;
+StartupWMClass=aos-signer.exe
+
+ 

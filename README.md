@@ -1,0 +1,156 @@
+# AOS Signer
+
+The seal keys of a company, kept on its own computer.
+
+AOS Signer is the desktop tool of [Algeria Open Standard](https://github.com/algeria-open-standard/standard).
+It creates the key pair of a company, keeps the private half encrypted on the
+computer of that company, and sets the company's seal on files in the formats
+of the standard, such as `.hr`. The software that writes those files (payroll,
+accounting, any other) never holds a key: it exports a file, AOS Signer seals
+it.
+
+[العربية](README.ar.md)
+
+| | |
+| --- | --- |
+| This repository | https://github.com/algeria-open-standard/signer |
+| The standard: specification, formats, reference tool | https://github.com/algeria-open-standard/standard |
+| The site and the key directory, where the download is | https://github.com/algeria-open-standard/directory |
+
+## What it does
+
+- **Keys**: create a key, or import one made by the reference tool
+  (`aos keygen`); export its public half as the `key.pub.json` the key
+  directory expects; mark a key as replaced.
+- **Prove a key**: answer the challenge of a key directory, to show that a
+  deposited key is yours.
+- **Seal a file**: the file is shown first (whom it is about, who issued it,
+  what each segment bears); the seal is set on its last segment, whose header
+  is left byte for byte as it was; the result is read again before it is saved.
+- **Verify a file**: sealed, partly sealed, not sealed or invalid, never a bare
+  "valid"; then integrity, chain and origin, each on its own.
+- **Local API**: other software on the same computer can ask for a seal. Every
+  request waits for an approval in the window. See [API.md](API.md).
+- **Journal**: what was sealed, for whom, with which key, asked by whom.
+
+English and Arabic, right to left included. It works offline; the only request
+it ever makes is to the key directory you set, with nothing but the identifier
+of a key.
+
+## Where the keys are, and how they are kept
+
+One file, `keystore.json`, in the configuration directory of the user
+(`%AppData%\AOS Signer` on Windows, `~/.config/AOS Signer` on Linux), with
+`settings.json` and `journal.json` beside it.
+
+- The private half of a key (an Ed25519 seed) is encrypted with
+  **XChaCha20-Poly1305** under a key drawn from the passphrase by **Argon2id**
+  (3 passes, 64 MiB, 4 lanes, 16-byte salt: the second setting of RFC 9106).
+  Each seed is bound to the identifier of its key.
+- The passphrase is never written. The key drawn from it stays in memory while
+  the keystore is unlocked, and is wiped when it locks: on demand, after a
+  delay without activity (10 minutes unless changed), and when the window
+  closes.
+- The public halves, the names and the holders are in clear: they are public.
+- A backup is the same encrypted content; restoring it asks for the passphrase
+  it was made under. **A forgotten passphrase cannot be recovered.**
+
+What this does not protect against: software already running as the same user
+while the keystore is unlocked. A hardware key or the keystore of the system
+would be the next step.
+
+## Building
+
+It is a [Wails 3](https://v3.wails.io) application: a Go program that opens
+its own window on the web view of the system (WebView2 on Windows, WebKitGTK on
+Linux), with a React interface embedded in the executable.
+
+Needs Go 1.26, Node 24 and pnpm 9.
+
+```sh
+cd frontend && pnpm install && pnpm exec tsc && pnpm exec oxlint src && pnpm exec vite build && cd ..
+go vet ./... && go test ./internal/...
+```
+
+**Windows**
+
+```sh
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out wails_windows_amd64.syso
+go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui" -o bin/aos-signer.exe .
+```
+
+The executable needs the WebView2 runtime, which Windows 10 and 11 have.
+
+**Linux** (Ubuntu 24.04 or Debian 13)
+
+```sh
+sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev
+go build -tags production -trimpath -buildvcs=false -ldflags="-w -s" -o bin/aos-signer .
+```
+
+The same recipes are in `Taskfile.yml` (`task build:windows`, `task
+build:linux`) and in `.github/workflows/build.yml`, which builds both and
+publishes a SHA-256 beside each.
+
+## Working on it
+
+```sh
+AOS_SIGNER_DIR=.scratch go run ./cmd/devui      # the interface on http://127.0.0.1:47616, without the window
+cd frontend && pnpm dev                          # or with hot reload, on http://127.0.0.1:9245
+```
+
+`cmd/devui` serves the same handlers to a plain browser, on a scratch keystore
+(it refuses to start without `AOS_SIGNER_DIR`). It is never shipped.
+
+| Folder | What is there |
+|---|---|
+| `main.go` | the window, the system dialogs, the single instance |
+| `internal/aos` | the core of the standard in Go: container, seals, trust, `.hr` |
+| `internal/keystore` | the encrypted keystore |
+| `internal/core` | the application without its window: files, seals, requests, journal, settings |
+| `internal/localapi` | the local API |
+| `internal/ui` | what the window asks of the application (`/ui/…`, served to the window only) |
+| `frontend` | the interface: React 19, Vite, Tailwind 4; texts in `src/i18n` |
+
+The examples of the standard are the test vectors: `sh scripts/vectors.sh`
+copies them into `internal/aos/testdata`, and the tests must reach the verdicts
+of `formats/hr/README.md` on each. When the repository of the standard is
+beside this one and Node is installed, the tests also hand a file sealed here
+and a proof made here to the reference implementation.
+
+`internal/aos` is the second implementation of the standard, version 0.2 of the
+core. It belongs in the repository of the standard (`impl/go`), where other
+software can use it; it is here until it is moved.
+
+## Checksums
+
+The SHA-256 of each published build is listed in [CHECKSUMS](CHECKSUMS), with
+its version, its file name and its size. The site of the standard shows the
+same value beside its download, so that the two can be compared: a file whose
+SHA-256 is the one listed in both places is the file that was published.
+
+```sh
+(Get-FileHash .\aos-signer-0.1.0-windows-amd64.exe -Algorithm SHA256).Hash.ToLower()   # Windows, in PowerShell
+sha256sum aos-signer-0.1.0-linux-amd64                                                  # Linux
+```
+
+`CHECKSUMS` is written by `node scripts/checksums.mjs` from the files in
+`bin/`, never by hand. Run it after each build that will be published; the
+site refuses to build when the file it offers has another SHA-256 than the one
+listed here.
+
+## Before publishing a build
+
+- Run `node scripts/checksums.mjs` and publish `CHECKSUMS` with the build.
+- The Windows build is not signed: on first launch it shows "Windows protected
+  your PC" (SmartScreen, unknown publisher). The checksum is what lets a person
+  check the file; it does not remove that warning.
+- A checksum shows that a file is the one that was published. It does not show
+  that the build matches this source: for that, the build must be one anyone
+  can reproduce, which is not established yet.
+- There is no installer and no update check yet.
+
+## Licence
+
+Apache-2.0.

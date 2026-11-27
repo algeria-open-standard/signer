@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "0.1.0",
+		"product_version": "0.1.0"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "0.1.0",
+			"ProductVersion": "0.1.0",
+			"CompanyName": "Algeria Open Standard",
+			"FileDescription": "Create a seal key, keep it on your own computer, seal and verify files in Algeria Open Standard formats",
+			"LegalCopyright": "Apache-2.0",
+			"ProductName": "AOS Signer",
+			"Comments": "Algeria Open Standard"
+		}
+	}
+}

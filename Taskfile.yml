@@ -1,0 +1,50 @@
+version: '3'
+
+# The recipes of AOS Signer, for `task` or `wails3 task`. Each one is a plain
+# command that also runs by hand: see README.md.
+tasks:
+  frontend:
+    summary: Builds the interface into frontend/dist, which the executable embeds
+    dir: frontend
+    cmds:
+      - pnpm install --frozen-lockfile
+      - pnpm exec tsc
+      - pnpm exec oxlint src
+      - pnpm exec vite build
+
+  test:
+    summary: Runs the Go tests (keystore, seals against the vectors of the standard, local API)
+    cmds:
+      - go vet ./...
+      - go test ./internal/...
+
+  vectors:
+    summary: Copies the examples of the standard into the test data
+    cmds:
+      - sh scripts/vectors.sh {{.CLI_ARGS}}
+
+  build:windows:
+    summary: Builds bin/aos-signer.exe
+    deps: [frontend]
+    cmds:
+      - cmd: wails3 generate syso -arch amd64 -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out wails_windows_amd64.syso
+      - cmd: go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui" -o bin/aos-signer.exe .
+    env:
+      GOOS: windows
+      GOARCH: amd64
+
+  build:linux:
+    summary: Builds bin/aos-signer on Linux (needs GTK 4 and WebKitGTK 6.0, see README.md)
+    deps: [frontend]
+    cmds:
+      - go build -tags production -trimpath -buildvcs=false -ldflags="-w -s" -o bin/aos-signer .
+    env:
+      GOOS: linux
+      CGO_ENABLED: "1"
+
+  dev:
+    summary: Serves the interface to a browser on a scratch keystore, for work on the screens
+    cmds:
+      - go run ./cmd/devui
+    env:
+      AOS_SIGNER_DIR: '{{.AOS_SIGNER_DIR | default ".scratch"}}'
