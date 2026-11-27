@@ -26,8 +26,12 @@ import (
 // for byte as received, and names the digest of the one before in its own
 // header: its seal then covers its own data and the chain it received.
 
-// Version is the version of the core this package implements.
+// Version is the version of the core this package implements. Seals and trust
+// are numbered apart from it: SealsVersion.
 const Version = "0.2"
+
+// SealsVersion is the version of AOS Seals and AOS Trust this package implements.
+const SealsVersion = "0.3"
 
 // readable are the versions of the core this package reads: a 0.1 header says
 // nothing of the seals of the segment before it, and is read all the same.
@@ -415,7 +419,7 @@ type Draft struct {
 	Seed []byte
 	// Trust is the issuer's own trust store: what it finds of the seals it
 	// builds on is written in its header.
-	Trust []TrustKey
+	Trust Trust
 }
 
 // sealsFile writes the seals.json of a header sealed by one issuer.
@@ -465,8 +469,14 @@ func Append(earlier []byte, d Draft) ([]byte, error) {
 			return nil, refuse("the last segment cannot be followed: %s", problem)
 		}
 		previous = &Previous{Sequence: last.Sequence, Digest: Digest(raw, "sha-256"), Sealing: state, CheckedAt: created, Seals: []PreviousSeal{}}
-		for _, check := range checks {
-			seen := PreviousSeal{Cryptographic: "valid", Trust: Resolve(check, header, d.Trust).Status}
+		// each key is judged at the time of its seal: the one a directory witnessed, when this issuer believes that directory
+		_, sealEntries, _ := readSeals(last)
+		for i, check := range checks {
+			when := SealTime{Status: "declared", At: header.CreatedAt}
+			if i < len(sealEntries) {
+				when, _ = TimeOf(sealEntries[i], header.CreatedAt, d.Trust.Directories)
+			}
+			seen := PreviousSeal{Cryptographic: "valid", Trust: Resolve(check, header, d.Trust.Keys, when).Status}
 			if check.KeyID != "" {
 				kid := check.KeyID
 				seen.KeyID = &kid
@@ -596,13 +606,17 @@ type Finding struct {
 
 // SealReport is one seal of a segment, judged.
 type SealReport struct {
-	KeyID     string  `json:"keyId"`
-	Algorithm string  `json:"algorithm"`
-	Kind      string  `json:"kind"`
-	Role      string  `json:"role"`
-	Valid     bool    `json:"valid"`
-	Why       string  `json:"why,omitempty"`
-	Origin    *Origin `json:"origin,omitempty"`
+	KeyID     string `json:"keyId"`
+	Algorithm string `json:"algorithm"`
+	Kind      string `json:"kind"`
+	Role      string `json:"role"`
+	Valid     bool   `json:"valid"`
+	Why       string `json:"why,omitempty"`
+	// Time: when the seal was made, proven by a directory or only declared.
+	Time   *SealTime `json:"time,omitempty"`
+	Origin *Origin   `json:"origin,omitempty"`
+	// Fingerprint is the fingerprint of the seal: what a directory witnesses.
+	Fingerprint string `json:"fingerprint,omitempty"`
 	// JWK is the public key the seal carries.
 	JWK *JWK `json:"jwk,omitempty"`
 }
@@ -652,10 +666,12 @@ type Report struct {
 	Findings  []Finding       `json:"findings"`
 }
 
-var integrityCodes = map[string]bool{"container": true, "header": true, "format": true, "unlisted-file": true, "part-altered": true, "seals-malformed": true, "seal-invalid": true, "no-issuer-seal": true, "seal-removed": true}
+var integrityCodes = map[string]bool{"container": true, "header": true, "format": true, "unlisted-file": true, "part-altered": true, "seals-malformed": true, "seal-invalid": true, "no-issuer-seal": true, "seal-removed": true, "witness-invalid": true}
 
-// Verify verifies a file against a trust store.
-func Verify(data []byte, trust []TrustKey) *Report {
+// Verify verifies a file against a trust store: the keys the verifier knows,
+// and the directories whose receipts it believes. For each seal it says its
+// time: proven, when such a directory witnessed it, or only declared.
+func Verify(data []byte, trust Trust) *Report {
 	r := &Report{Segments: []SegmentReport{}, Findings: []Finding{}}
 	note := func(level, code, message string, segment int, path string) {
 		r.Findings = append(r.Findings, Finding{Level: level, Code: code, Message: message, Segment: segment, Path: path})
@@ -729,16 +745,21 @@ func Verify(data []byte, trust []TrustKey) *Report {
 			issuerSealed, all := false, true
 			for _, entry := range entries {
 				check := CheckSeal(raw, entry)
-				rep := SealReport{KeyID: check.KeyID, Algorithm: check.Algorithm, Kind: check.Kind, Role: check.Role, Valid: check.Valid, Why: check.Why, JWK: check.JWK}
+				rep := SealReport{KeyID: check.KeyID, Algorithm: check.Algorithm, Kind: check.Kind, Role: check.Role, Valid: check.Valid, Why: check.Why, JWK: check.JWK, Fingerprint: SealFingerprint(entry)}
 				if !check.Valid {
 					all = false
 					note("error", "seal-invalid", check.Why, s.Sequence, "")
 					out.Seals = append(out.Seals, rep)
 					continue
 				}
-				origin := Resolve(check, header, trust)
-				rep.Origin = &origin
+				// when the seal was made: what a directory witnessed, or else what the segment declares
+				when, found := TimeOf(entry, header.CreatedAt, trust.Directories)
+				origin := Resolve(check, header, trust.Keys, when)
+				rep.Time, rep.Origin = &when, &origin
 				out.Seals = append(out.Seals, rep)
+				for _, f := range found {
+					note(f.Level, f.Code, f.Message, s.Sequence, "")
+				}
 				if check.Kind == "seal" && check.Role == "issuer" {
 					issuerSealed = true
 				}

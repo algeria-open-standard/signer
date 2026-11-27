@@ -217,7 +217,7 @@ func TestASealWaitsForThePersonAndIsNeverSetWithoutThem(t *testing.T) {
 	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "application/vnd.aos.hr+zip" {
 		t.Fatalf("the sealed file: %d %s", res.StatusCode, res.Header.Get("Content-Type"))
 	}
-	report := aos.VerifyHR(sealed, nil)
+	report := aos.VerifyHR(sealed, aos.Trust{})
 	if !report.Valid || report.Sealed != "all" || report.Segments[0].Seals[0].KeyID != b.key.KID {
 		t.Fatalf("what came back is not sealed by the key chosen: %+v", report)
 	}

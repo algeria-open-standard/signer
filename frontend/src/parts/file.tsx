@@ -2,9 +2,9 @@ import { Check, FileUp, Minus, X, type LucideIcon } from 'lucide-react'
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 
 import { khatamPath } from '@/design/motifs'
-import { Button, Status, cx, type Tone } from '@/design/ui'
+import { Button, Notice, Status, cx, type Tone } from '@/design/ui'
 import type { Key as TextKey } from '@/i18n/en'
-import { ApiError, api, type Finding, type Inspection, type Key, type Report, type SegmentReport } from '@/lib/api'
+import { ApiError, api, type Finding, type Inspection, type Key, type Report, type SegmentReport, type Witnessing } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
 
 // The parts every screen about a file shares: the way a file comes in, the
@@ -150,6 +150,12 @@ export function FileSheet({ file, fresh, note }: { file: Inspection; fresh?: boo
                     <Status tone={state.tone}>{t(state.text)}</Status>
                     {seal && <span className="text-sm text-ink-3">{seal.origin?.status === 'trusted' ? t('origin.trusted', { holder: seal.origin.holder?.name ?? '' }) : seal.origin?.status === 'unknown-key' ? t('origin.unknown-key') : t('origin.other')}</span>}
                   </p>
+                  {/* when the seal was made: what a directory witnessed, or only what the segment says */}
+                  {seal?.time && (
+                    <p className={cx('mt-0.5 text-sm', seal.time.status === 'proven' ? 'text-forest' : 'text-ink-3')}>
+                      {seal.time.status === 'proven' ? t('time.proven', { directory: seal.time.by?.name ?? '', at: moment(seal.time.at) }) : t('time.declared')}
+                    </p>
+                  )}
                 </div>
                 <span className="relative grid size-12 shrink-0 place-items-center">
                   {i < segments.length - 1 && <span className="absolute top-full left-1/2 h-9 w-px border-s border-dashed border-brass" aria-hidden="true" />}
@@ -205,7 +211,9 @@ export function Whose({ file }: { file: Inspection }) {
   )
 }
 
-export function verdictOf(report: Report): { key: 'sealed' | 'some' | 'none' | 'invalid'; tone: Tone } {
+export function verdictOf(report: Report): { key: 'sealed' | 'some' | 'none' | 'invalid' | 'refused'; tone: Tone } {
+  // nothing was changed and the chain holds, but a seal is not believed: said apart from a file that does not hold together
+  if (!report.valid && report.origin === 'refused' && report.integrity !== 'broken' && report.chain !== 'broken' && report.findings.every((f) => f.level !== 'error' || f.code.startsWith('origin-'))) return { key: 'refused', tone: 'alert' }
   if (!report.valid) return { key: 'invalid', tone: 'alert' }
   if (report.sealed === 'all') return { key: 'sealed', tone: 'ok' }
   return { key: report.sealed === 'some' ? 'some' : 'none', tone: 'pending' }
@@ -224,7 +232,13 @@ export function Verdict({ file }: { file: Inspection }) {
     { title: 'answer.chain', text: 'answer.chain.text', value: report.chain || 'broken', tone: report.chain === 'complete' ? 'ok' : report.chain === 'incomplete' ? 'pending' : 'alert' },
     { title: 'answer.origin', text: 'answer.origin.text', value: report.origin || 'unknown', tone: report.origin === 'known' ? 'ok' : report.origin === 'refused' ? 'alert' : 'pending' },
   ]
-  const say = (f: Finding) => `${f.segment ? `${t('file.segment', { n: f.segment })}. ` : ''}${maybe(`finding.${f.code}`, { path: f.path ?? '' }) ?? f.message}`
+  // a key replaced or revoked since: what is said depends on whether the time of the seal is proven or only declared
+  const coded = (f: Finding) => {
+    if (f.code !== 'origin-note' && f.code !== 'origin-revoked') return f.code
+    const seal = report.segments.find((s) => s.sequence === f.segment)?.seals.find((x) => x.valid)
+    return `${f.code}.${seal?.time?.status === 'proven' ? 'proven' : 'declared'}`
+  }
+  const say = (f: Finding) => `${f.segment ? `${t('file.segment', { n: f.segment })}. ` : ''}${maybe(`finding.${coded(f)}`, { path: f.path ?? '' }) ?? f.message}`
   const list = (level: Finding['level'], title: TextKey, tone: string) => {
     const found = report.findings.filter((f) => f.level === level)
     return found.length === 0 ? null : (
@@ -261,6 +275,31 @@ export function Verdict({ file }: { file: Inspection }) {
       {list('error', 'verify.errors', 'text-wax-deep')}
       {list('warning', 'verify.warnings', 'text-ink-2')}
     </div>
+  )
+}
+
+/**
+ * What became of asking the directory to witness a seal. Witnessed: said in a
+ * line. Not witnessed: why, what to do, and what it costs the day the key is
+ * revoked; the actions that make it right come as children.
+ */
+export function WitnessNote({ witness, children }: { witness: Witnessing; children?: ReactNode }) {
+  const { t, maybe, moment } = useI18n()
+  if (witness.status === 'witnessed')
+    return (
+      <div className="rise">
+        <Status tone="ok" icon={Check}>
+          {t('time.proven', { directory: witness.directory ?? '', at: moment(witness.at) })}
+        </Status>
+        <p className="mt-1 text-sm text-ink-3">{t('witness.sent')}</p>
+      </div>
+    )
+  const why = witness.status === 'refused' ? (maybe(`witness.refused.${witness.code}`) ?? t('witness.refused', { code: witness.code ?? '' })) : t(`witness.${witness.status}`)
+  return (
+    <Notice tone="pending" title={t('witness.title')}>
+      {why} {t('witness.cost')}
+      {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
+    </Notice>
   )
 }
 

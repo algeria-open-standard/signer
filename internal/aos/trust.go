@@ -45,8 +45,11 @@ func sameIdentifier(a, b Identifier) bool {
 }
 
 // Resolve looks a sealing key up in the trust store and checks it against the
-// issuer the segment names and the date the segment gives.
-func Resolve(check SealCheck, header *Header, trust []TrustKey) Origin {
+// issuer the segment names and the time of the seal (AOS Trust, 3.1). when is
+// what is known of when the seal was made: proven, when a directory the
+// verifier believes witnessed it, or declared, when there is only the date the
+// segment gives.
+func Resolve(check SealCheck, header *Header, trust []TrustKey, when SealTime) Origin {
 	var entry *TrustKey
 	for i := range trust {
 		if trust[i].KID == check.KeyID {
@@ -87,22 +90,41 @@ func Resolve(check SealCheck, header *Header, trust []TrustKey) Origin {
 		out.Status, out.Why = "holder-mismatch", fmt.Sprintf("this key belongs to %s, not to the issuer the segment names", name)
 		return out
 	}
-	// the date is the one the sealer wrote: it is evidence only as far as the sealer is believed
-	at := parseTime(header.CreatedAt)
-	if entry.RevokedAt != "" && !at.Before(parseTime(entry.RevokedAt)) {
-		out.Status, out.Why = "revoked", "the key was revoked on "+entry.RevokedAt
-		if entry.RevocationReason != "" {
-			out.Why += " (" + entry.RevocationReason + ")"
+	proven := when.Status == "proven"
+	at := parseTime(when.At)
+	because := ""
+	if entry.RevocationReason != "" {
+		because = " (" + entry.RevocationReason + ")"
+	}
+	if entry.RevokedAt != "" {
+		// a revoked key is the one case where a declared date is worth nothing: whoever took the key writes the date they like
+		if !proven {
+			out.Status, out.Why = "revoked", fmt.Sprintf("the key was revoked on %s%s, and nothing proves that this seal was made before: the date of the segment is only what its sealer wrote", entry.RevokedAt, because)
+			return out
 		}
-		return out
+		if !at.Before(parseTime(entry.RevokedAt)) {
+			out.Status, out.Why = "revoked", fmt.Sprintf("the key was revoked on %s%s, and this seal was witnessed on %s, not before", entry.RevokedAt, because, when.At)
+			return out
+		}
 	}
 	if (entry.ValidFrom != "" && at.Before(parseTime(entry.ValidFrom))) || (entry.ValidUntil != "" && at.After(parseTime(entry.ValidUntil))) {
 		out.Status, out.Why = "outside-validity", "the segment is dated outside the validity of the key"
+		if proven {
+			out.Why = fmt.Sprintf("this seal was witnessed on %s, outside the validity of the key", when.At)
+		}
 		return out
 	}
 	out.Status = "trusted"
-	if entry.RevokedAt != "" {
-		out.Why = "sealed before the key was revoked on " + entry.RevokedAt + ": the date of the segment is the sealer's word"
+	switch {
+	case entry.RevokedAt != "":
+		by := "a directory"
+		if when.By != nil && when.By.Name != "" {
+			by = when.By.Name
+		}
+		out.Why = fmt.Sprintf("the key was revoked on %s%s; %s witnessed this seal on %s, before", entry.RevokedAt, because, by, when.At)
+	case entry.ValidUntil != "" && !proven:
+		// a key that has an end: the declared date places the seal before it, and that date is its issuer's word
+		out.Why = fmt.Sprintf("this key has an end of validity (%s): that the seal was made before it is the word of the issuer, whose date nothing proves", entry.ValidUntil)
 	}
 	return out
 }

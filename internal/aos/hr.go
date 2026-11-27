@@ -185,7 +185,7 @@ func CheckHR(data []byte) []Finding {
 }
 
 // VerifyHR verifies a .hr file: the core, then the rules of the format.
-func VerifyHR(data []byte, trust []TrustKey) *Report {
+func VerifyHR(data []byte, trust Trust) *Report {
 	r := Verify(data, trust)
 	if r.Format != HR.ID || len(r.Segments) == 0 {
 		return r

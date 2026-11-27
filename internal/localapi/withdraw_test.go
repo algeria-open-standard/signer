@@ -186,12 +186,12 @@ func TestTheRequesterLearnsWhichKeySealedAndWhetherItIsTheIssuers(t *testing.T) 
 		}
 		_, body = b.do(call{method: "GET", path: "/v1/seals/" + id, origin: ojoor})
 		seal, _ := object(t, body)["seal"].(map[string]any)
-		if seal["kid"] != c.kid || seal["holder"] != c.holder || seal["issuer"] != c.issuer || len(seal) != 3 {
+		if seal["kid"] != c.kid || seal["holder"] != c.holder || seal["issuer"] != c.issuer || len(seal) != 4 {
 			t.Fatalf("sealed with %s: %s", c.holder, body)
 		}
 		// what it says is what the file says
 		_, sealed := b.do(call{method: "GET", path: "/v1/seals/" + id + "/file", origin: ojoor})
-		if report := aos.VerifyHR(sealed, nil); report.Segments[0].Seals[0].KeyID != c.kid {
+		if report := aos.VerifyHR(sealed, aos.Trust{}); report.Segments[0].Seals[0].KeyID != c.kid {
 			t.Fatalf("the answer names another key than the file: %s", body)
 		}
 	}

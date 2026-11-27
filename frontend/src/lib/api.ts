@@ -36,10 +36,16 @@ export interface Party {
   country?: string
   identifiers: Identifier[]
 }
+export interface Jwk {
+  kty: string
+  crv: string
+  x: string
+  y?: string
+}
 export interface Key {
   kid: string
   name: string
-  jwk: { kty: string; crv: string; x: string }
+  jwk: Jwk
   holder: Party
   createdAt: string
   replacedAt?: string
@@ -51,12 +57,44 @@ export interface Requester {
   name: string
   allowedAt: string
 }
+/** A key a directory seals with, as the person confirmed it. */
+export interface PinnedDirectory {
+  address: string
+  kid: string
+  jwk: Jwk
+  pinnedAt: string
+}
 export interface Settings {
   lang: 'en' | 'ar'
   lockMinutes: number
   api: boolean
+  /** The address of the directory in use, the identifier of the key confirmed for it, and every key ever confirmed. */
   directory: string
+  directoryKey: string
+  directories: PinnedDirectory[]
   requesters: Requester[]
+}
+/** What a directory says of itself, before the person confirms it. */
+export interface DirectoryLook {
+  address: string
+  name: string
+  kid: string
+  jwk: Jwk
+  pinned: boolean
+}
+/** What became of asking the directory to witness a seal. */
+export interface Witnessing {
+  status: 'witnessed' | 'not-set' | 'unconfirmed' | 'unreachable' | 'refused' | 'key-changed' | 'invalid'
+  code?: string
+  at?: string
+  directory?: string
+}
+/** When a seal was made: proven by a directory, or only declared by its segment. */
+export interface SealTime {
+  status: 'proven' | 'declared'
+  at: string
+  by?: { kid: string; name: string }
+  log?: { seq: number; hash: string }
 }
 export interface Finding {
   level: 'error' | 'warning'
@@ -71,6 +109,8 @@ export interface SealReport {
   kind: string
   role: string
   why?: string
+  time?: SealTime
+  fingerprint?: string
   origin?: { level: string; status: string; holder?: Party; source?: string; why?: string }
 }
 export type Sealing = 'sealed' | 'unsealed' | 'invalid' | 'not-checked'
@@ -104,9 +144,13 @@ export interface Inspection {
   issuer: Party | null
   canSeal: boolean
   whyNot?: 'sealed' | 'invalid'
-  directory: 'none' | 'asked' | 'unreachable'
+  directory: 'none' | 'unconfirmed' | 'asked' | 'unreachable' | 'changed'
   keys: { kid: string; fit: 'same' | 'other' | 'unknown' }[]
   sealed: boolean
+  /** What became of asking the directory to witness the seal set here, or the seals witnessed later. */
+  witness?: Witnessing
+  /** A seal of this file was made with a key of this computer and its date is only declared. */
+  canWitness: boolean
 }
 export interface Request {
   id: string
@@ -146,6 +190,12 @@ export interface JournalLine {
   kid: string
   keyName: string
   requester: string
+  fingerprint?: string
+  witness?: Witnessing['status']
+  witnessedAt?: string
+  witnessCode?: string
+  /** "witness": a seal already set, whose date was witnessed afterwards from here. */
+  act?: string
 }
 export interface KeyForm {
   name: string
@@ -176,11 +226,17 @@ export const api = {
   open: (file: File) => call<Inspection>('POST', `/files?name=${encodeURIComponent(file.name)}`, undefined, file),
   pick: () => call<Inspection | { cancelled: true }>('POST', '/pick'),
   seal: (id: string, kid: string) => call<Inspection>('POST', `/files/${id}/seal`, { kid }),
+  witness: (id: string) => call<Inspection>('POST', `/files/${id}/witness`),
   save: (id: string) => call<Saved>('POST', `/files/${id}/save`),
   close: (id: string) => call<void>('POST', `/files/${id}/close`),
 
   journal: () => call<JournalLine[]>('GET', '/journal'),
-  saveSettings: (s: Pick<Settings, 'lang' | 'lockMinutes' | 'api' | 'directory'>) => call<void>('PUT', '/settings', s),
+  saveSettings: (s: Pick<Settings, 'lang' | 'lockMinutes' | 'api'>) => call<void>('PUT', '/settings', s),
+  lookDirectory: (address: string) => call<DirectoryLook>('POST', '/directory/look', { address }),
+  pinDirectory: (address: string, jwk: Jwk) => call<void>('PUT', '/directory', { address, jwk }),
+  clearDirectory: () => call<void>('DELETE', '/directory'),
+  checkDirectory: () => call<{ state: 'same' | 'changed' | 'unreachable' | 'none'; kid: string }>('POST', '/directory/check'),
+  forgetDirectoryKey: (kid: string) => call<void>('POST', `/directory/keys/${kid}/forget`),
   approve: (id: string, kid: string) => call<{ file: Inspection | null }>('POST', `/requests/${id}/approve`, { kid }),
   deny: (id: string) => call<void>('POST', `/requests/${id}/deny`),
   forget: (id: string) => call<void>('POST', `/requesters/${id}/forget`),

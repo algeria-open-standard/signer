@@ -27,15 +27,45 @@ it.
 - **Seal a file**: the file is shown first (whom it is about, who issued it,
   what each segment bears); the seal is set on its last segment, whose header
   is left byte for byte as it was; the result is read again before it is saved.
+- **Have its date witnessed**: right after a seal is set, the key directory is
+  asked to witness it, and its receipt is put beside the seal, in the file
+  (AOS Seals 0.3, section 6). No further question is asked. When the directory
+  is not set, does not answer or refuses, the file is sealed all the same and
+  the screen says that its date is only declared, what to do, and what that
+  costs: the day a key is revoked, readers stop believing the seals no receipt
+  places before the revocation. A seal already set can be witnessed afterwards,
+  from "Verify a file".
 - **Verify a file**: sealed, partly sealed, not sealed or invalid, never a bare
-  "valid"; then integrity, chain and origin, each on its own.
+  "valid"; then integrity, chain and origin, each on its own; and for each seal
+  whether its date was witnessed by a directory, or is only declared.
 - **Local API**: other software on the same computer can ask for a seal. Every
   request waits for an approval in the window. See [API.md](API.md).
-- **Journal**: what was sealed, for whom, with which key, asked by whom.
+- **Journal**: what was sealed, for whom, with which key, asked by whom, and
+  whether the directory witnessed its date. No line is rewritten: a date
+  witnessed afterwards gets a line of its own.
 
-English and Arabic, right to left included. It works offline; the only request
-it ever makes is to the key directory you set, with nothing but the identifier
-of a key.
+English and Arabic, right to left included. It works offline; the only requests
+it ever makes are to the key directory you set, and they carry no file:
+
+| To the directory | What is sent |
+|---|---|
+| `GET /.well-known/aos/directory-key.json` | nothing: the key the directory seals with is read |
+| `GET /keys/<kid>.json` | the identifier of a key found on a seal, to learn whose it is |
+| `POST /witness` | the fingerprint of a seal just set, signed with the key that set it |
+
+## The directory, and the key it seals with
+
+A directory is known by the key it seals its answers and its receipts with.
+When you set its address in Settings, AOS Signer fetches that key once and
+shows its identifier; you compare it with the one the directory publishes, and
+confirm. The key is then kept (`settings.json`), and everything the directory
+says is checked against it: whose key sealed a file, and every receipt.
+
+**When the directory changes its key**, AOS Signer stops believing it: its
+answers are shown as not believed, and a receipt it seals with the new key is
+not kept. "Check the key" in Settings says so, and lets you look at the new key
+and confirm it. Keys you confirmed before stay believed for the receipts made
+under them, and each can be forgotten there.
 
 ## Where the keys are, and how they are kept
 
@@ -117,10 +147,19 @@ The examples of the standard are the test vectors: `sh scripts/vectors.sh`
 copies them into `internal/aos/testdata`, and the tests must reach the verdicts
 of `formats/hr/README.md` on each. When the repository of the standard is
 beside this one and Node is installed, the tests also hand a file sealed here
-and a proof made here to the reference implementation.
+and a proof made here to the reference implementation, and check that it
+reads a seal witnessed here as sealed, its time proven. A directory is stood in
+for over real HTTP in the tests of `internal/core`; to run the same test
+against a directory that really runs, name it and the `key.json` of a key it
+publishes for the issuer of the unsealed example:
 
-`internal/aos` is the second implementation of the standard, version 0.2 of the
-core. It belongs in the repository of the standard (`impl/go`), where other
+```sh
+AOS_DIRECTORY=http://127.0.0.1:8190 AOS_DIRECTORY_KEYFILE=<key.json> go test ./internal/core/ -run TestAgainstARunningDirectory -v
+```
+
+`internal/aos` is the second implementation of the standard: version 0.2 of the
+core, 0.3 of the seals and of trust (the time of a seal, witnessed by a
+directory). It belongs in the repository of the standard (`impl/go`), where other
 software can use it; it is here until it is moved.
 
 ## Checksums

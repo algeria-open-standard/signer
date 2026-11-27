@@ -310,13 +310,17 @@ export function JournalScreen() {
               <th>{t('journal.person')}</th>
               <th>{t('journal.issuer')}</th>
               <th>{t('journal.key')}</th>
+              <th>{t('journal.witness')}</th>
               <th>{t('journal.by')}</th>
             </tr>
           </thead>
           <tbody className="selectable divide-y divide-paper-3 [&_td]:py-3 [&_td]:pe-4 [&_td]:align-top">
             {lines.map((l, i) => (
               <tr key={i}>
-                <td className="whitespace-nowrap">{moment(l.at)}</td>
+                <td className="whitespace-nowrap">
+                  {moment(l.at)}
+                  {l.act === 'witness' && <span className="block max-w-[11rem] text-xs whitespace-normal text-ink-3">{t('journal.afterwards')}</span>}
+                </td>
                 <td>
                   <span className="font-medium">{l.person}</span>
                   <span className="mono block max-w-[14rem] truncate text-xs text-ink-3" title={`${t('journal.digest')}: ${l.digest}`}>
@@ -325,6 +329,8 @@ export function JournalScreen() {
                 </td>
                 <td>{l.issuer}</td>
                 <td>{l.keyName || t('key.unnamed')}</td>
+                {/* whether the directory witnessed the date of the seal: a word, never a colour alone */}
+                <td className={l.witness === 'witnessed' ? 'whitespace-nowrap text-forest' : 'text-ink-3'}>{l.witness === 'witnessed' ? moment(l.witnessedAt) : t('journal.witness.none')}</td>
                 <td className="max-w-[13rem] truncate">{l.requester || t('journal.window')}</td>
               </tr>
             ))}

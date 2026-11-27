@@ -65,11 +65,16 @@ type Requester struct {
 
 // Settings are kept in clear beside the keystore: nothing in them is secret.
 type Settings struct {
-	Lang        string      `json:"lang"`
-	LockMinutes int         `json:"lockMinutes"`
-	API         bool        `json:"api"`
-	Directory   string      `json:"directory"`
-	Requesters  []Requester `json:"requesters"`
+	Lang        string `json:"lang"`
+	LockMinutes int    `json:"lockMinutes"`
+	API         bool   `json:"api"`
+	// Directory is the address of the key directory in use; DirectoryKey the
+	// identifier of the key the person confirmed for it. Directories holds every
+	// key ever confirmed: receipts made under an earlier one stay believed.
+	Directory    string            `json:"directory"`
+	DirectoryKey string            `json:"directoryKey"`
+	Directories  []PinnedDirectory `json:"directories"`
+	Requesters   []Requester       `json:"requesters"`
 }
 
 // JournalLine is one seal that was set.
@@ -82,6 +87,15 @@ type JournalLine struct {
 	KID       string `json:"kid"`
 	KeyName   string `json:"keyName"`
 	Requester string `json:"requester"` // empty: sealed from the window
+	// Fingerprint is the fingerprint of the seal: what a directory witnesses.
+	Fingerprint string `json:"fingerprint,omitempty"`
+	// Witness says whether the directory witnessed the seal (the statuses of
+	// Witnessing), WitnessedAt when, and WitnessCode why it refused.
+	Witness     string `json:"witness,omitempty"`
+	WitnessedAt string `json:"witnessedAt,omitempty"`
+	WitnessCode string `json:"witnessCode,omitempty"`
+	// Act: empty for a seal set here; "witness" for a seal already set, here or elsewhere, whose date was witnessed afterwards from here.
+	Act string `json:"act,omitempty"`
 }
 
 // KeyFit says how a key of the store stands to the issuer a file names.
@@ -108,19 +122,28 @@ type Inspection struct {
 	CanSeal bool `json:"canSeal"`
 	// WhyNot: sealed (the last segment already bears seals), invalid.
 	WhyNot string `json:"whyNot,omitempty"`
-	// Directory: none (no directory set), asked, unreachable.
+	// Directory: none (no directory set), unconfirmed (its key was never
+	// confirmed), asked, unreachable, changed (it answers, and not with the key
+	// that was confirmed).
 	Directory string   `json:"directory"`
 	Keys      []KeyFit `json:"keys"`
 	// Sealed: this is the result of a seal set here, not yet saved.
 	Sealed bool `json:"sealed"`
+	// Witness: what became of asking the directory to witness the seal set here,
+	// or the seals witnessed later. nil for a file that was only opened.
+	Witness *Witnessing `json:"witness,omitempty"`
+	// CanWitness: a seal of this file was made with a key of this store and its
+	// date is only declared: the directory can still be asked to witness it.
+	CanWitness bool `json:"canWitness"`
 }
 
 type opened struct {
-	id     string
-	name   string
-	data   []byte
-	sealed bool
-	at     time.Time
+	id      string
+	name    string
+	data    []byte
+	sealed  bool
+	witness *Witnessing
+	at      time.Time
 }
 
 // Request is something asked through the local API, waiting for the person.
@@ -154,6 +177,8 @@ type SealedWith struct {
 	// no identifier to compare). A key held by someone else is refused before
 	// any seal is set, so "other" is never what a sealed request says here.
 	Issuer string `json:"issuer"`
+	// Witness says whether the directory witnessed the seal, and when.
+	Witness *Witnessing `json:"witness,omitempty"`
 }
 
 // App is the application.
@@ -161,8 +186,11 @@ type App struct {
 	Store *keystore.Store
 	// Notify is called when a request arrives: the window comes forward.
 	Notify func()
-	// Lookup asks a directory about a key; replaced in tests.
-	Lookup func(directory, kid string) (*aos.TrustKey, error)
+	// Lookup asks a directory about a key, KeyOf which key a directory seals
+	// with, Ask for a seal to be witnessed; replaced in tests.
+	Lookup func(directory string, pinned aos.Directory, kid string) (*aos.TrustKey, error)
+	KeyOf  func(address string) (kid string, jwk aos.JWK, err error)
+	Ask    func(directory, request string) (receipt, code string, err error)
 
 	mu       sync.Mutex
 	dir      string
@@ -189,8 +217,8 @@ func New(dir string) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{Store: store, dir: dir, files: map[string]*opened{}, active: time.Now(), Lookup: askDirectory}
-	a.settings = Settings{Lang: "en", LockMinutes: defaultLockMin, API: true, Requesters: []Requester{}}
+	a := &App{Store: store, dir: dir, files: map[string]*opened{}, active: time.Now(), Lookup: askDirectory, KeyOf: directoryKey, Ask: askWitness}
+	a.settings = Settings{Lang: "en", LockMinutes: defaultLockMin, API: true, Requesters: []Requester{}, Directories: []PinnedDirectory{}}
 	if data, err := os.ReadFile(filepath.Join(dir, "settings.json")); err == nil {
 		_ = json.Unmarshal(data, &a.settings)
 	}
@@ -226,6 +254,17 @@ func tidy(s Settings) Settings {
 	s.Directory = strings.TrimRight(strings.TrimSpace(s.Directory), "/")
 	if s.Requesters == nil {
 		s.Requesters = []Requester{}
+	}
+	if s.Directories == nil {
+		s.Directories = []PinnedDirectory{}
+	}
+	// the key in use is one that was confirmed, or there is none
+	confirmed := false
+	for _, d := range s.Directories {
+		confirmed = confirmed || (d.KID == s.DirectoryKey && s.DirectoryKey != "")
+	}
+	if !confirmed || s.Directory == "" {
+		s.DirectoryKey = ""
 	}
 	return s
 }
@@ -317,19 +356,17 @@ func (a *App) Settings() Settings {
 	for i := range out.Requesters {
 		out.Requesters[i].TokenHash = ""
 	}
+	out.Directories = append([]PinnedDirectory{}, a.settings.Directories...)
 	return out
 }
 
-// SaveSettings changes the language, the delay, the API switch and the
-// directory. Requesters are changed by their own acts.
-func (a *App) SaveSettings(lang string, lockMinutes int, api bool, directory string) error {
+// SaveSettings changes the language, the delay and the API switch. Requesters
+// and the directory are changed by their own acts.
+func (a *App) SaveSettings(lang string, lockMinutes int, api bool) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if directory = strings.TrimSpace(directory); directory != "" && !strings.HasPrefix(directory, "https://") && !strings.HasPrefix(directory, "http://127.0.0.1") && !strings.HasPrefix(directory, "http://localhost") {
-		return errors.New("directory address")
-	}
 	next := a.settings
-	next.Lang, next.LockMinutes, next.API, next.Directory = lang, lockMinutes, api, directory
+	next.Lang, next.LockMinutes, next.API = lang, lockMinutes, api
 	a.settings = tidy(next)
 	return a.write("settings.json", a.settings)
 }
@@ -433,7 +470,7 @@ func (a *App) ownTrust() []aos.TrustKey {
 	return out
 }
 
-func verify(data []byte, trust []aos.TrustKey) *aos.Report {
+func verify(data []byte, trust aos.Trust) *aos.Report {
 	if file, err := aos.Open(data); err == nil && file.Format == "hr" {
 		return aos.VerifyHR(data, trust)
 	}
@@ -441,14 +478,16 @@ func verify(data []byte, trust []aos.TrustKey) *aos.Report {
 }
 
 func (a *App) inspect(f *opened) *Inspection {
-	out := &Inspection{ID: f.id, Name: f.name, Size: len(f.data), Digest: digestOf(f.data), Directory: "none", Keys: []KeyFit{}, Sealed: f.sealed}
-	trust := a.ownTrust()
+	out := &Inspection{ID: f.id, Name: f.name, Size: len(f.data), Digest: digestOf(f.data), Directory: "none", Keys: []KeyFit{}, Sealed: f.sealed, Witness: f.witness}
+	// a receipt is believed under any key the person confirmed for a directory
+	trust := aos.Trust{Keys: a.ownTrust(), Directories: a.believed()}
 	report := verify(f.data, trust)
-	// the keys this computer does not know are asked of the directory, when one is set
-	a.mu.Lock()
-	directory := a.settings.Directory
-	a.mu.Unlock()
-	if directory != "" {
+	// the keys this computer does not know are asked of the directory, when one is set and its key confirmed
+	directory, pinned, confirmed := a.directory()
+	if directory != "" && !confirmed {
+		out.Directory = "unconfirmed"
+	}
+	if confirmed {
 		out.Directory = "asked"
 		asked := map[string]bool{}
 		found := false
@@ -458,13 +497,16 @@ func (a *App) inspect(f *opened) *Inspection {
 					continue
 				}
 				asked[seal.KeyID] = true
-				key, err := a.Lookup(directory, seal.KeyID)
+				key, err := a.Lookup(directory, pinned, seal.KeyID)
 				if err != nil {
 					out.Directory = "unreachable"
+					if errors.Is(err, ErrDirectoryKey) {
+						out.Directory = "changed"
+					}
 					continue
 				}
 				if key != nil {
-					trust = append(trust, *key)
+					trust.Keys = append(trust.Keys, *key)
 					found = true
 				}
 			}
@@ -503,6 +545,32 @@ func (a *App) inspect(f *opened) *Inspection {
 		out.WhyNot = "sealed"
 	default:
 		out.CanSeal = true
+	}
+	out.CanWitness = confirmed && len(a.toWitness(report)) > 0
+	return out
+}
+
+// sealAt names one seal of a file: its segment, and its rank among the seals of that segment.
+type sealAt struct {
+	sequence, index int
+	kid             string
+	fingerprint     string
+}
+
+// toWitness gives the seals of a file that were made with a key of this store
+// and whose date is only declared: those the directory can be asked to
+// witness from here.
+func (a *App) toWitness(report *aos.Report) []sealAt {
+	out := []sealAt{}
+	for _, s := range report.Segments {
+		for i, seal := range s.Seals {
+			if !seal.Valid || seal.Time == nil || seal.Time.Status != "declared" {
+				continue
+			}
+			if _, own := a.Store.Key(seal.KeyID); own {
+				out = append(out, sealAt{sequence: s.Sequence, index: i, kid: seal.KeyID, fingerprint: seal.Fingerprint})
+			}
+		}
 	}
 	return out
 }
@@ -566,21 +634,39 @@ func (a *App) Seal(fileID, kid, requester string) (*Inspection, error) {
 	if before.Issuer != nil && fit(key.Holder, *before.Issuer) == "other" {
 		return nil, ErrOtherHolder
 	}
+	directory, _, confirmed := a.directory()
 	var sealed []byte
+	var request, fingerprint string
+	sequence, index := 0, 0
 	if err := a.Store.Use(kid, false, func(seed []byte) error {
 		var err error
-		sealed, err = aos.SealLast(f.data, seed)
+		if sealed, err = aos.SealLast(f.data, seed); err != nil {
+			return err
+		}
+		// the request to the directory is signed with the same key, while it is at hand: no further question is asked
+		at, seals, err := aos.SealsOf(sealed, 0)
+		if err != nil || len(seals) == 0 {
+			return ErrCannotSeal
+		}
+		sequence, index, fingerprint = at, seals[0].Index, seals[0].Fingerprint
+		if confirmed {
+			request, err = aos.WitnessRequest(seals[0].Entry, seed, directory)
+		}
 		return err
 	}); err != nil {
 		return nil, err
 	}
-	out := a.inspect(a.keep(sealedName(f.name), sealed, true))
+	// the seal is set whatever the directory answers: a seal that is not witnessed is a seal, its date only declared
+	sealed, witnessing := a.witness(sealed, sequence, index, request)
+	kept := a.keep(sealedName(f.name), sealed, true)
+	kept.witness = &witnessing
+	out := a.inspect(kept)
 	// what was just written is read again: a seal that does not verify is never handed over
 	if n := len(out.Report.Segments); !out.Report.Valid || n == 0 || out.Report.Segments[n-1].Sealing != aos.Sealed {
 		a.Close(out.ID)
 		return nil, ErrCannotSeal
 	}
-	line := JournalLine{At: time.Now().UTC().Format(time.RFC3339), File: out.Name, Digest: out.Digest, Person: out.Person, KID: kid, KeyName: key.Name, Requester: requester}
+	line := JournalLine{At: time.Now().UTC().Format(time.RFC3339), File: out.Name, Digest: out.Digest, Person: out.Person, KID: kid, KeyName: key.Name, Requester: requester, Fingerprint: fingerprint, Witness: witnessing.Status, WitnessedAt: witnessing.At, WitnessCode: witnessing.Code}
 	if out.Issuer != nil {
 		line.Issuer = out.Issuer.Name
 	}
@@ -882,6 +968,7 @@ func (a *App) Approve(id, kid string) (*Inspection, error) {
 				with.Issuer = fit(key.Holder, *r.File.Issuer)
 			}
 		}
+		with.Witness = sealed.Witness
 		a.mu.Lock()
 		r.result, r.Seal = sealed.ID, with
 		a.mu.Unlock()

@@ -67,6 +67,10 @@ var codes = []struct {
 	{core.ErrChallenge, http.StatusBadRequest, "challenge"},
 	{core.ErrOtherKey, http.StatusConflict, "other_key"},
 	{core.ErrExpired, http.StatusConflict, "expired"},
+	{core.ErrDirectoryAddress, http.StatusBadRequest, "directory"},
+	{core.ErrDirectoryDown, http.StatusBadGateway, "directory_down"},
+	{core.ErrNoDirectory, http.StatusConflict, "no_directory"},
+	{core.ErrNothingToWitness, http.StatusConflict, "nothing_to_witness"},
 }
 
 func fail(w http.ResponseWriter, err error) {
@@ -300,6 +304,11 @@ func (h *Handler) Routes() http.Handler {
 		in, err := a.Seal(r.PathValue("id"), b.Kid, "")
 		done(w, in, err)
 	})
+	// asks the directory to witness the seals of the file that a key of the store made and that bear no receipt
+	mux.HandleFunc("POST /ui/files/{id}/witness", func(w http.ResponseWriter, r *http.Request) {
+		in, err := a.WitnessFile(r.PathValue("id"))
+		done(w, in, err)
+	})
 	mux.HandleFunc("POST /ui/files/{id}/save", func(w http.ResponseWriter, r *http.Request) {
 		name, data, err := a.Bytes(r.PathValue("id"))
 		if err != nil {
@@ -325,11 +334,10 @@ func (h *Handler) Routes() http.Handler {
 			Lang        string
 			LockMinutes int
 			API         bool
-			Directory   string
 		}
 		_ = read(r, &b)
-		if err := a.SaveSettings(b.Lang, b.LockMinutes, b.API, b.Directory); err != nil {
-			reply(w, http.StatusBadRequest, map[string]string{"error": "directory"})
+		if err := a.SaveSettings(b.Lang, b.LockMinutes, b.API); err != nil {
+			fail(w, err)
 			return
 		}
 		if h.APISync != nil {
@@ -337,6 +345,43 @@ func (h *Handler) Routes() http.Handler {
 				reply(w, http.StatusConflict, map[string]string{"error": "port"})
 				return
 			}
+		}
+		ok(w)
+	})
+	// ---- the directory: its key is looked at, confirmed by the person, then kept
+	mux.HandleFunc("POST /ui/directory/look", func(w http.ResponseWriter, r *http.Request) {
+		var b struct{ Address string }
+		_ = read(r, &b)
+		look, err := a.LookDirectory(b.Address)
+		done(w, look, err)
+	})
+	mux.HandleFunc("PUT /ui/directory", func(w http.ResponseWriter, r *http.Request) {
+		var b struct {
+			Address string
+			JWK     aos.JWK
+		}
+		_ = read(r, &b)
+		if err := a.PinDirectory(b.Address, b.JWK); err != nil {
+			fail(w, err)
+			return
+		}
+		ok(w)
+	})
+	mux.HandleFunc("DELETE /ui/directory", func(w http.ResponseWriter, r *http.Request) {
+		if err := a.ClearDirectory(); err != nil {
+			fail(w, err)
+			return
+		}
+		ok(w)
+	})
+	mux.HandleFunc("POST /ui/directory/check", func(w http.ResponseWriter, r *http.Request) {
+		state, kid := a.CheckDirectory()
+		reply(w, http.StatusOK, map[string]string{"state": state, "kid": kid})
+	})
+	mux.HandleFunc("POST /ui/directory/keys/{kid}/forget", func(w http.ResponseWriter, r *http.Request) {
+		if err := a.ForgetDirectoryKey(r.PathValue("kid")); err != nil {
+			fail(w, err)
+			return
 		}
 		ok(w)
 	})

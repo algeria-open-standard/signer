@@ -23,15 +23,16 @@ func read(t *testing.T, name string) []byte {
 	return data
 }
 
-func exampleTrust(t *testing.T) []TrustKey {
+func exampleTrust(t *testing.T) Trust {
 	t.Helper()
-	var store struct {
-		Keys []TrustKey `json:"keys"`
-	}
+	var store Trust
 	if err := json.Unmarshal(read(t, "trust.json"), &store); err != nil {
 		t.Fatal(err)
 	}
-	return store.Keys
+	if len(store.Keys) != 4 || len(store.Directories) != 1 {
+		t.Fatalf("the trust store of the examples: %d keys, %d directories", len(store.Keys), len(store.Directories))
+	}
+	return store
 }
 
 func testSeed(t *testing.T, name string) []byte {
@@ -75,6 +76,12 @@ func TestTheVectorsOfTheStandard(t *testing.T) {
 		{"amine-benali-2030-mixed.hr", true, "some", "intact", "complete", "unknown", "sealed,unsealed,sealed", "", "unsealed"},
 		{"amine-benali-2030-sealed-late.hr", true, "all", "intact", "complete", "known", "sealed,sealed,sealed", "", "sealed-later"},
 		{"amine-benali-2030-seal-removed.hr", false, "some", "broken", "complete", "unknown", "sealed,unsealed,sealed", "seal-removed", "unsealed"},
+		// the time of a seal (seals and trust 0.3)
+		{"amine-benali-2026-witnessed.hr", true, "all", "intact", "complete", "known", "sealed", "", ""},
+		{"amine-benali-2031-revoked-key-witnessed.hr", true, "all", "intact", "complete", "known", "sealed", "", "origin-note"},
+		{"amine-benali-2031-revoked-key.hr", false, "all", "intact", "complete", "refused", "sealed", "origin-revoked", ""},
+		{"amine-benali-2026-witness-of-another-seal.hr", false, "all", "broken", "complete", "known", "sealed", "witness-invalid", ""},
+		{"amine-benali-2026-witness-unknown-directory.hr", true, "all", "intact", "complete", "known", "sealed", "", "witness-unknown"},
 	}
 	for _, c := range cases {
 		r := VerifyHR(read(t, c.file), trust)
@@ -152,7 +159,7 @@ func TestSealingLeavesTheHeaderAsItWas(t *testing.T) {
 	if after.Segments[0].Files[1].Name != "seals.json" {
 		t.Fatalf("seals.json is not right after the header: %s", after.Segments[0].Files[1].Name)
 	}
-	r := Verify(sealed, nil)
+	r := Verify(sealed, Trust{})
 	if !r.Valid || r.Sealed != "all" || r.Integrity != "intact" || r.Origin != "unknown" {
 		t.Fatalf("unexpected verdict: %+v", r)
 	}
@@ -166,7 +173,7 @@ func TestAnUnsealedSegmentIsWrittenAndFollowed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r := Verify(first, nil); !r.Valid || r.Sealed != "none" || r.Integrity != "unproven" {
+	if r := Verify(first, Trust{}); !r.Valid || r.Sealed != "none" || r.Integrity != "unproven" {
 		t.Fatalf("an unsealed file: %+v", r)
 	}
 	seed, _, _ := GenerateKey()
@@ -180,7 +187,7 @@ func TestAnUnsealedSegmentIsWrittenAndFollowed(t *testing.T) {
 		t.Fatalf("the second segment does not say the first was unsealed: %v %+v", problems, header.Previous)
 	}
 	// the later seal fixes the first segment without saying who wrote it
-	if r := Verify(second, nil); !r.Valid || r.Sealed != "some" || r.Integrity != "intact" || !r.Segments[0].Covered {
+	if r := Verify(second, Trust{}); !r.Valid || r.Sealed != "some" || r.Integrity != "intact" || !r.Segments[0].Covered {
 		t.Fatalf("a mixed file: %+v", r)
 	}
 }

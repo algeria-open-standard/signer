@@ -1,0 +1,7 @@
+{
+  "warning": "TEST KEY, published on purpose. Never use it for anything real.",
+  "crv": "Ed25519",
+  "d": "i1FP1_pAkI4bay2t3TkMu2V4NlF1ydJrGgtok0EES9A",
+  "x": "QNSaciXi5LcB6Pv7w5V6qyGt_4kmVRtjlpJ3Nyi1thM",
+  "kty": "OKP"
+}

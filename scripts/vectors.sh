@@ -6,6 +6,6 @@ set -e
 src="${1:-../algeria-open-standard}/formats/hr/examples"
 dst="$(dirname "$0")/../internal/aos/testdata"
 mkdir -p "$dst/keys"
-cp "$src"/*.hr "$src/trust.json" "$dst/"
+cp "$src"/*.hr "$src/trust.json" "$src/test-directory-log.json" "$dst/"
 cp "$src"/keys/*.test-key.json "$dst/keys/"
 echo "vectors copied from $src"

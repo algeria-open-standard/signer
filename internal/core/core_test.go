@@ -177,45 +177,6 @@ func TestWhatCannotBeSealedIsSaid(t *testing.T) {
 	}
 }
 
-func TestTheDirectoryIsAskedOnlyWhenOneIsSet(t *testing.T) {
-	app, _ := start(t)
-	asked := []string{}
-	app.Lookup = func(directory, kid string) (*aos.TrustKey, error) {
-		asked = append(asked, directory+" "+kid)
-		return nil, nil
-	}
-	in, _ := app.Open("x.hr", vector(t, "amine-benali-2028.hr"))
-	if in.Directory != "none" || len(asked) != 0 || in.Report.Origin != "unknown" {
-		t.Fatalf("no directory set: %+v %v", in, asked)
-	}
-	if err := app.SaveSettings("en", 10, true, "ftp://somewhere"); err == nil {
-		t.Fatal("an address that is not https was taken")
-	}
-	if err := app.SaveSettings("en", 10, true, "https://directory.example.dz/"); err != nil {
-		t.Fatal(err)
-	}
-	// the key of Atlas is this computer's own; only the other one is asked
-	in, _ = app.Open("x.hr", vector(t, "amine-benali-2028.hr"))
-	if in.Directory != "asked" || len(asked) != 1 || !strings.HasPrefix(asked[0], "https://directory.example.dz NAZRWh3m") {
-		t.Fatalf("directory set: %s %v", in.Directory, asked)
-	}
-	app.Lookup = func(string, string) (*aos.TrustKey, error) { return nil, errors.New("down") }
-	if in, _ = app.Open("x.hr", vector(t, "amine-benali-2028.hr")); in.Directory != "unreachable" {
-		t.Fatalf("directory down: %s", in.Directory)
-	}
-	// the directory knows the key: the origin becomes known
-	numidia := aos.Party{Name: "EURL Numidia Tech", Country: "DZ", Identifiers: []aos.Identifier{{Scheme: "dz:nif", Value: "000031000000002"}}}
-	app.Lookup = func(_, kid string) (*aos.TrustKey, error) {
-		file, _ := aos.Open(vector(t, "amine-benali-2028.hr"))
-		raw, _, _ := aos.ReadHeader(file.Segments[1])
-		_, _, checks := aos.SealingOf(file.Segments[1], raw)
-		return &aos.TrustKey{KID: kid, JWK: checks[0].JWK, Holder: numidia, Source: "registry"}, nil
-	}
-	if in, _ = app.Open("x.hr", vector(t, "amine-benali-2028.hr")); in.Report.Origin != "known" || in.Report.Segments[1].Seals[0].Origin.Level != "T3" {
-		t.Fatalf("with the directory: %+v", in.Report)
-	}
-}
-
 func TestAProofForTheDirectory(t *testing.T) {
 	app, key := start(t)
 	expiry := time.Now().Add(10 * time.Minute).UTC().Format(time.RFC3339)

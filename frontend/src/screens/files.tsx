@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button, Notice, Status } from '@/design/ui'
 import { api, download, type Inspection, type Key } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
-import { DropZone, FileSheet, Head, KeyChoice, Verdict, Whose, bestKey, canSealWith, useAct, useProblem, verdictOf } from '@/parts/file'
+import { DropZone, FileSheet, Head, KeyChoice, Verdict, Whose, WitnessNote, bestKey, canSealWith, useAct, useProblem, verdictOf } from '@/parts/file'
 
 /** Saving an open file: the dialog of the system in the window, the browser's own download in development. */
 export function useSave(native: boolean) {
@@ -35,6 +35,7 @@ export function SealScreen({ native, keys, given, onVerify, onKeys }: { native: 
   const [sealed, setSealed] = useState<Inspection | null>(null)
   const [kid, setKid] = useState('')
   const sealing = useAct()
+  const witnessing = useAct()
   const saving = useSave(native)
   const usable = keys.filter((k) => !k.replacedAt)
 
@@ -50,8 +51,17 @@ export function SealScreen({ native, keys, given, onVerify, onKeys }: { native: 
     setSealed(null)
     saving.reset()
     sealing.setError(null)
+    witnessing.setError(null)
   }
   const seal = () => file && void sealing.run(() => api.seal(file.id, kid)).then((out) => out && setSealed(out))
+  // the directory is asked again for a seal it did not witness: the file it comes back with replaces the one shown
+  const witnessAgain = () =>
+    sealed &&
+    void witnessing.run(() => api.witness(sealed.id)).then((out) => {
+      if (!out) return
+      saving.reset()
+      setSealed({ ...out, sealed: true })
+    })
 
   if (!file)
     return (
@@ -82,6 +92,17 @@ export function SealScreen({ native, keys, given, onVerify, onKeys }: { native: 
           {sealed ? (
             <>
               <p className="text-ink-2">{t('seal.done.text')}</p>
+              {/* the date of the seal: witnessed by the directory at once, or said not to be, with what makes it right */}
+              {sealed.witness && (
+                <WitnessNote witness={sealed.witness}>
+                  {sealed.canWitness && (
+                    <Button size="small" variant="outline" onClick={witnessAgain} busy={witnessing.busy}>
+                      {t('witness.again')}
+                    </Button>
+                  )}
+                </WitnessNote>
+              )}
+              {witnessing.error && <Notice tone="alert">{problem(witnessing.error)}</Notice>}
               <div className="flex flex-wrap items-center gap-3">
                 <Button onClick={() => saving.save(sealed)} busy={saving.busy}>
                   {t('seal.save')}
@@ -142,20 +163,38 @@ export function SealScreen({ native, keys, given, onVerify, onKeys }: { native: 
 /** Verifying a file: the seals, then three answers kept apart, then the segments. */
 export function VerifyScreen({ native, given }: { native: boolean; given?: Inspection | null }) {
   const { t } = useI18n()
+  const problem = useProblem()
   const [file, setFile] = useState<Inspection | null>(given ?? null)
-  useEffect(() => setFile(given ?? null), [given])
+  const witnessing = useAct()
+  const saving = useSave(native)
+  const take = (next: Inspection | null) => {
+    setFile(next)
+    saving.reset()
+    witnessing.setError(null)
+  }
+  // a file that comes from another screen replaces the one shown
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => take(given ?? null), [given])
   if (!file)
     return (
       <div className="enter">
         <Head title={t('verify.title')} lead={t('verify.lead')} />
-        <DropZone onFile={setFile} native={native} />
+        <DropZone onFile={take} native={native} />
       </div>
     )
   const verdict = verdictOf(file.report)
+  // a seal made with a key of this computer, whose date is only declared: the directory can still be asked
+  const witness = () =>
+    void witnessing.run(() => api.witness(file.id)).then((out) => {
+      if (!out) return
+      saving.reset()
+      setFile(out)
+    })
+  const witnessed = file.witness?.status === 'witnessed'
   return (
     <div className="enter">
       <Head title={t('verify.title')}>
-        <Button variant="outline" onClick={() => setFile(null)}>
+        <Button variant="outline" onClick={() => take(null)}>
           {t('verify.another')}
         </Button>
       </Head>
@@ -164,6 +203,40 @@ export function VerifyScreen({ native, given }: { native: boolean; given?: Inspe
         <div className="grid gap-6">
           <FileSheet file={file} note={<Status tone={verdict.tone}>{t(`verdict.${verdict.key}`)}</Status>} />
           <Whose file={file} />
+          {file.witness && !witnessed ? (
+            <WitnessNote witness={file.witness}>
+              {file.canWitness && (
+                <Button size="small" variant="outline" onClick={witness} busy={witnessing.busy}>
+                  {t('witness.again')}
+                </Button>
+              )}
+            </WitnessNote>
+          ) : file.canWitness ? (
+            <Notice tone="neutral" title={t('witness.offer')}>
+              {t('witness.offer.text')}
+              <div className="mt-3">
+                <Button size="small" onClick={witness} busy={witnessing.busy}>
+                  {t('witness.again')}
+                </Button>
+              </div>
+            </Notice>
+          ) : null}
+          {witnessed && file.witness && (
+            <>
+              <WitnessNote witness={file.witness} />
+              <div className="flex flex-wrap items-center gap-3">
+                <Button onClick={() => saving.save(file)} busy={saving.busy}>
+                  {t('witness.save')}
+                </Button>
+                {saving.saved && (
+                  <Status tone="ok" icon={Check}>
+                    {t('action.saved')}
+                  </Status>
+                )}
+              </div>
+            </>
+          )}
+          {(witnessing.error || saving.error) && <Notice tone="alert">{problem(witnessing.error ?? saving.error)}</Notice>}
         </div>
       </div>
     </div>

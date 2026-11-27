@@ -1,0 +1,103 @@
+{
+  "size": 5,
+  "head": "sha-256:37594d7e03e42798f9eef389342d75b93f3a8cfe2176df3b4c14861921777be4",
+  "entries": [
+    {
+      "seq": 1,
+      "at": "2026-01-10T09:00:00Z",
+      "kind": "key-registered",
+      "kid": "4qe6Wy0zTEqxNYqpYDzp98xeRibXYfR_NvdCpnbyVHI",
+      "holder": {
+        "name": "SARL Atlas Conseil",
+        "identifiers": [
+          {
+            "scheme": "dz:nif",
+            "value": "000016000000001"
+          },
+          {
+            "scheme": "dz:rc",
+            "value": "16/00-0000001B23"
+          }
+        ]
+      },
+      "detail": {
+        "algorithm": "EdDSA"
+      },
+      "previous": null,
+      "hash": "sha-256:981148f4955012b53552155922ad4f4539e77cb1da7c5fa9639f48b83d160d02"
+    },
+    {
+      "seq": 2,
+      "at": "2026-06-30T15:00:07Z",
+      "kind": "seal-witnessed",
+      "kid": null,
+      "holder": null,
+      "detail": {
+        "fingerprint": "sha-256:f805d629d9ab45fa9fe39fabf3d7ad8a4c31c352580888bf9e87b0c0dd4900bf"
+      },
+      "previous": "sha-256:981148f4955012b53552155922ad4f4539e77cb1da7c5fa9639f48b83d160d02",
+      "hash": "sha-256:5cafa78be2119628c7984e9c93140603080613d1bbea6e47587a07d82f0a9de7"
+    },
+    {
+      "seq": 3,
+      "at": "2030-02-01T09:00:00Z",
+      "kind": "key-registered",
+      "kid": "xXKX0IHNBmkQsheSieGOqkAgL8_e9EV_CgoOecAeCrs",
+      "holder": {
+        "name": "SARL Hoggar Transport",
+        "identifiers": [
+          {
+            "scheme": "dz:nif",
+            "value": "000011000000004"
+          },
+          {
+            "scheme": "dz:rc",
+            "value": "11/00-0000004B30"
+          }
+        ]
+      },
+      "detail": {
+        "algorithm": "EdDSA"
+      },
+      "previous": "sha-256:5cafa78be2119628c7984e9c93140603080613d1bbea6e47587a07d82f0a9de7",
+      "hash": "sha-256:add3699ec62ef151733729ce3bf2a906d07d1155c3cad4854cc5c5ebb881462d"
+    },
+    {
+      "seq": 4,
+      "at": "2031-06-30T10:00:05Z",
+      "kind": "seal-witnessed",
+      "kid": null,
+      "holder": null,
+      "detail": {
+        "fingerprint": "sha-256:86c5e0637da3eacb45924445d93f56f2c506a6de9dfc76f586b1c183f5f0157e"
+      },
+      "previous": "sha-256:add3699ec62ef151733729ce3bf2a906d07d1155c3cad4854cc5c5ebb881462d",
+      "hash": "sha-256:ff26f2c3ff54e780d0ea1b50ae0bd4f886d1551dc9bc3ef4a8bc9fc3e332a768"
+    },
+    {
+      "seq": 5,
+      "at": "2032-03-05T08:00:00Z",
+      "kind": "key-revoked",
+      "kid": "xXKX0IHNBmkQsheSieGOqkAgL8_e9EV_CgoOecAeCrs",
+      "holder": {
+        "name": "SARL Hoggar Transport",
+        "identifiers": [
+          {
+            "scheme": "dz:nif",
+            "value": "000011000000004"
+          },
+          {
+            "scheme": "dz:rc",
+            "value": "11/00-0000004B30"
+          }
+        ]
+      },
+      "detail": {
+        "reason": "compromised",
+        "since": "2032-03-01T00:00:00Z"
+      },
+      "previous": "sha-256:ff26f2c3ff54e780d0ea1b50ae0bd4f886d1551dc9bc3ef4a8bc9fc3e332a768",
+      "hash": "sha-256:37594d7e03e42798f9eef389342d75b93f3a8cfe2176df3b4c14861921777be4"
+    }
+  ]
+}

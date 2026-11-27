@@ -1,5 +1,5 @@
 {
-  "about": "The trust store of the examples: the keys a verifier was given by their holders. TEST KEYS.",
+  "about": "The trust store of the examples: the keys a verifier was given by their holders or read in a directory, and the directories whose receipts it believes. TEST KEYS.",
   "keys": [
     {
       "kid": "4qe6Wy0zTEqxNYqpYDzp98xeRibXYfR_NvdCpnbyVHI",
@@ -72,6 +72,47 @@
       },
       "source": "direct",
       "validFrom": "2026-01-01T00:00:00Z"
+    },
+    {
+      "kid": "xXKX0IHNBmkQsheSieGOqkAgL8_e9EV_CgoOecAeCrs",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "QNSaciXi5LcB6Pv7w5V6qyGt_4kmVRtjlpJ3Nyi1thM"
+      },
+      "holder": {
+        "name": "SARL Hoggar Transport",
+        "country": "DZ",
+        "identifiers": [
+          {
+            "scheme": "dz:nif",
+            "value": "000011000000004"
+          },
+          {
+            "scheme": "dz:rc",
+            "value": "11/00-0000004B30"
+          }
+        ]
+      },
+      "source": "registry",
+      "verification": "documents",
+      "registeredAt": "2030-02-01T09:00:00Z",
+      "validFrom": "2030-02-01T09:00:00Z",
+      "validUntil": null,
+      "revokedAt": "2032-03-01T00:00:00Z",
+      "revocationReason": "compromised"
+    }
+  ],
+  "directories": [
+    {
+      "kid": "btDtp5q3f4M_mwOt_yEAtjvmkvr0d-MRzW_UN5VsaTg",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "B-iuYg0RvC1I1SJaWehgbF82bTy2pwRrbokpyjTW91s"
+      },
+      "name": "AOS test directory",
+      "address": "directory.example"
     }
   ]
 }

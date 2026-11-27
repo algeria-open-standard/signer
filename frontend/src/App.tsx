@@ -265,7 +265,7 @@ export default function App() {
       if (!state) return
       const s = state.settings
       setState({ ...state, settings: { ...s, lang } })
-      void api.saveSettings({ lang, lockMinutes: s.lockMinutes, api: s.api, directory: s.directory }).then(reload, reload)
+      void api.saveSettings({ lang, lockMinutes: s.lockMinutes, api: s.api }).then(reload, reload)
     },
     [state, reload],
   )

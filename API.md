@@ -121,7 +121,8 @@ optional header `X-AOS-Filename` gives its name, percent-encoded UTF-8.
 
 Only the last segment is sealed, and only if it bears no seal (AOS Core 0.2):
 `segment.json` is left byte for byte as it was, and `seals.json` is set right
-after it.
+after it. When the directory witnesses the seal, its receipt is in that
+`seals.json`, beside the seal (AOS Seals 0.3, 6.3).
 
 ### `GET /v1/seals/{id}?wait=<seconds>`
 
@@ -135,7 +136,12 @@ Once `approved`, the answer also says with which key the file was sealed:
 {
   "id": "...",
   "status": "approved",
-  "seal": { "kid": "<key identifier>", "holder": "SARL Atlas Conseil", "issuer": "same" }
+  "seal": {
+    "kid": "<key identifier>",
+    "holder": "SARL Atlas Conseil",
+    "issuer": "same",
+    "witness": { "status": "witnessed", "at": "2027-03-01T09:30:00Z", "directory": "directory.example" }
+  }
 }
 ```
 
@@ -150,6 +156,31 @@ Once `approved`, the answer also says with which key the file was sealed:
   issuer sets no seal. The person is told so in the window and the request goes
   on waiting for a key that may seal, a refusal, or its expiry. The value is in
   the contract for other tools that implement it.
+- `witness` says whether the key directory witnessed the seal, and when (AOS
+  Seals 0.3, section 6). Right after a seal is set, AOS Signer sends the
+  fingerprint of that seal, signed with the same key, to the directory the
+  person set, and puts the receipt it answers beside the seal, in the file.
+  Nothing else leaves the computer for it, and the person is asked nothing
+  more. `status` is one of:
+
+  | `status` | Meaning | Also given |
+  | --- | --- | --- |
+  | `witnessed` | The receipt of the directory is in the file: the time of the seal is proven | `at` (the time the directory wrote, UTC, to the second), `directory` (its name) |
+  | `not-set` | No directory is set in AOS Signer | |
+  | `unconfirmed` | A directory is set and the person never confirmed its key | `directory` |
+  | `unreachable` | The directory did not answer | `directory` |
+  | `refused` | The directory answered no | `directory`, `code`: `unknown_key` (the key is not published there), `key_not_active` (replaced, revoked, or its holder closed), `rate_limited`, `wrong_directory`, `signature_invalid`, `invalid` |
+  | `key-changed` | The directory answered with a receipt sealed with another key than the one the person confirmed: it is not kept | `directory` |
+  | `invalid` | What the directory answered is not a receipt of this seal: it is not kept | `directory` |
+
+  In every case but the first the file is sealed all the same, and the time of
+  its seal is only declared. That matters on one day: if the key is ever
+  revoked, a reader no longer believes a seal that no receipt places before the
+  revocation (AOS Trust 0.3, 3.1). Tell the person, and that the date can
+  still be witnessed afterwards in AOS Signer ("Verify a file", "Get the date
+  witnessed") once the cause is removed. A caller that does not know `witness`
+  ignores it: the member was added without changing the version of this
+  contract.
 - Nothing here is secret: it is what the sealed file and a directory say. Use
   it to tell the person which seal the file bears before relying on it, in
   particular when `issuer` is not `same`.
@@ -254,5 +285,9 @@ key is the one the company registered, as for any file received.
   the file names.
 - Keep a request across a restart.
 - Return, list, create or delete keys.
+- Send the file, its header or anything about the person to a directory: what
+  is sent to have a seal witnessed is its fingerprint, signed.
+- Have a seal witnessed on request: witnessing follows a seal set here, or is
+  asked by the person in the window.
 - Seal a segment that is not the last, or one that already bears a seal.
 - Listen on another address than the loopback.

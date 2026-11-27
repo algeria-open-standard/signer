@@ -201,6 +201,17 @@ func signedBy(public JWK, input, signature []byte) (ok bool, why string) {
 	return false, ""
 }
 
+// SignedBy says whether a signature over some bytes was made with the private
+// half of a public key, under the algorithm named, which must be the one that
+// key allows: it is never left to what is being read.
+func SignedBy(public JWK, alg string, input, signature []byte) bool {
+	if of, err := algorithmOf(public); err != nil || of != alg {
+		return false
+	}
+	ok, _ := signedBy(public, input, signature)
+	return ok
+}
+
 // ValidPublic says what is wrong with a public key as a key to seal with; ""
 // when nothing is: one of the two kinds the standard allows, whole, and for
 // P-256 a point of the curve.
