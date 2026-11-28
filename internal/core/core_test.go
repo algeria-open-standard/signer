@@ -243,3 +243,48 @@ func TestTheStoreLocksWhenNobodyIsThere(t *testing.T) {
 		t.Fatal("a file stayed open behind the lock")
 	}
 }
+
+func TestACopyToShareNeedsNoKeyAndLeavesTheFileAsItWas(t *testing.T) {
+	// no keystore was ever made on this computer: preparing a copy asks for none
+	app, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	whole := vector(t, "amine-benali-2032-by-month.hr")
+	in, err := app.Open("amine-benali.hr", whole)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.HR == nil || len(in.HR.Segments) != 1 || len(in.HR.Segments[0].Payslips) != 6 {
+		t.Fatalf("what the file holds: %+v", in.HR)
+	}
+	drop, err := aos.KeepMonths(whole, []string{"2032-04", "2032-05", "2032-06"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	copied, err := app.Share(in.ID, append(drop, aos.Drop{Sequence: 1, Path: "parts/leave.json"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if copied.Name != "amine-benali-copy.hr" || !copied.Copy || copied.ID == in.ID || !copied.Report.Valid || copied.Report.Sealed != "all" || copied.Report.Integrity != "intact" {
+		t.Fatalf("the copy, read again: %+v", copied)
+	}
+	if len(copied.HR.Segments[0].Payslips) != 3 {
+		t.Fatalf("the payslips of the copy: %d", len(copied.HR.Segments[0].Payslips))
+	}
+	// the file that was opened is still the whole file
+	if _, data, _ := app.Bytes(in.ID); string(data) != string(whole) {
+		t.Fatal("the file that was opened changed")
+	}
+	// a part that is not in the file, or the header, cannot be named
+	for _, d := range []aos.Drop{{Sequence: 1, Path: "segment.json"}, {Sequence: 1, Path: "parts/nothing.json"}, {Sequence: 2, Path: "parts/leave.json"}} {
+		if _, err := app.Share(in.ID, []aos.Drop{d}); !errors.Is(err, ErrCannotShare) {
+			t.Fatalf("%+v: %v", d, err)
+		}
+	}
+	// another format has no copy to share here
+	firm, _ := app.Open("card.firm", vector(t, "firm/atlas-conseil-2026.firm"))
+	if _, err := app.Share(firm.ID, nil); !errors.Is(err, ErrCannotShare) {
+		t.Fatalf("a .firm file: %v", err)
+	}
+}

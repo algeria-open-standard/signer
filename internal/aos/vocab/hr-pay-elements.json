@@ -1,0 +1,190 @@
+{
+  "about": "Codes of the pay elements of the .hr format, the same for its parts 0.1 and 0.2. A code says what a payslip line is, whatever label the software or the company gives it. It states no rate and no rule of computation: those come from the law and change with it. A pay element that has no code here is written x-<vendor>-<name>; proposing its addition is an ordinary contribution.",
+  "version": "0.1",
+  "codes": [
+    {
+      "code": "base-salary",
+      "label": {
+        "en": "Base salary",
+        "ar": "الأجر القاعدي"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "seniority-allowance",
+      "label": {
+        "en": "Professional experience allowance",
+        "ar": "تعويض الخبرة المهنية"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "overtime",
+      "label": {
+        "en": "Overtime",
+        "ar": "الساعات الإضافية"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "shift-allowance",
+      "label": {
+        "en": "Shift work allowance",
+        "ar": "تعويض العمل التناوبي"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "nuisance-allowance",
+      "label": {
+        "en": "Nuisance allowance",
+        "ar": "تعويض الضرر"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "on-call-allowance",
+      "label": {
+        "en": "On-call allowance",
+        "ar": "تعويض المداومة"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "responsibility-allowance",
+      "label": {
+        "en": "Responsibility allowance",
+        "ar": "تعويض المسؤولية"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "performance-bonus",
+      "label": {
+        "en": "Performance bonus",
+        "ar": "منحة المردودية"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "meal-allowance",
+      "label": {
+        "en": "Meal allowance",
+        "ar": "منحة السلة"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "transport-allowance",
+      "label": {
+        "en": "Transport allowance",
+        "ar": "تعويض النقل"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "zone-allowance",
+      "label": {
+        "en": "Zone allowance",
+        "ar": "تعويض المنطقة"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "single-salary-allowance",
+      "label": {
+        "en": "Single salary allowance",
+        "ar": "منحة الأجر الوحيد"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "family-allowance",
+      "label": {
+        "en": "Family allowances",
+        "ar": "المنح العائلية"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "paid-leave",
+      "label": {
+        "en": "Paid leave allowance",
+        "ar": "تعويض العطلة المدفوعة الأجر"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "other-earning",
+      "label": {
+        "en": "Other earning",
+        "ar": "كسب آخر"
+      },
+      "kind": "earning"
+    },
+    {
+      "code": "social-security-employee",
+      "label": {
+        "en": "Social security contribution, employee share",
+        "ar": "اشتراك الضمان الاجتماعي، حصة العامل"
+      },
+      "kind": "deduction"
+    },
+    {
+      "code": "income-tax",
+      "label": {
+        "en": "Global income tax (IRG)",
+        "ar": "الضريبة على الدخل الإجمالي"
+      },
+      "kind": "deduction"
+    },
+    {
+      "code": "absence-deduction",
+      "label": {
+        "en": "Deduction for absence",
+        "ar": "اقتطاع الغياب"
+      },
+      "kind": "deduction"
+    },
+    {
+      "code": "advance-repayment",
+      "label": {
+        "en": "Repayment of an advance",
+        "ar": "تسديد تسبيق"
+      },
+      "kind": "deduction"
+    },
+    {
+      "code": "loan-repayment",
+      "label": {
+        "en": "Repayment of a loan",
+        "ar": "تسديد قرض"
+      },
+      "kind": "deduction"
+    },
+    {
+      "code": "other-deduction",
+      "label": {
+        "en": "Other deduction",
+        "ar": "اقتطاع آخر"
+      },
+      "kind": "deduction"
+    },
+    {
+      "code": "social-security-employer",
+      "label": {
+        "en": "Social security contribution, employer share",
+        "ar": "اشتراك الضمان الاجتماعي، حصة المستخدم"
+      },
+      "kind": "employer-charge"
+    },
+    {
+      "code": "other-employer-charge",
+      "label": {
+        "en": "Other employer charge",
+        "ar": "عبء آخر على المستخدم"
+      },
+      "kind": "employer-charge"
+    }
+  ]
+}

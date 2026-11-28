@@ -1,0 +1,213 @@
+{
+  "about": "The test vectors of .invoice: every example file with what a conforming reader says of it, given the trust store trust.json and no company card of the seller.",
+  "format": "invoice",
+  "trust": "trust.json",
+  "how": "For each file: verify it with the trust store named here and apply the rules of the format (formats/invoice/README.md). A conforming reader gives these answers, these states of the segments and these findings, by code, level and segment; the wording of a finding is its own. A seal whose time is \"proven\" gives the moment a directory witnessed.",
+  "vectors": [
+    {
+      "file": "ATL-2026-0042.invoice",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "ATL-2026-0042-unsealed.invoice",
+      "expect": {
+        "valid": true,
+        "sealed": "none",
+        "integrity": "unproven",
+        "chain": "complete",
+        "origin": "unknown",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "unsealed",
+            "seals": []
+          }
+        ],
+        "findings": [
+          {
+            "code": "unsealed",
+            "level": "warning",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "NUM-2026-0187-two-rates.invoice",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "ATL-2026-0051-credit-note.invoice",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "ATL-2026-0043-cancelled.invoice",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "invoice-cancelled",
+            "level": "warning",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "NUM-2026-0310-consumer.invoice",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "ATL-2026-0044-buyer-nif-missing.invoice",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "invoice-mention-missing",
+            "level": "error",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "ATL-2026-0045-totals-wrong.invoice",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "invoice-arithmetic",
+            "level": "error",
+            "segment": 1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -180,10 +180,22 @@ export function FileSheet({ file, fresh, note }: { file: Inspection; fresh?: boo
 
 /** Whom the file is about and who issued its last segment: what a seal set now would speak for. */
 export function Whose({ file }: { file: Inspection }) {
-  const { t } = useI18n()
+  const { t, maybe } = useI18n()
   const row = 'grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 py-2.5'
+  const format = file.report.format
   return (
     <dl className="divide-y divide-paper-3 border-y border-paper-3 text-[0.95rem]">
+      {format && (
+        <div className={row}>
+          <dt className="text-ink-3">{t('file.format')}</dt>
+          <dd className="min-w-0">
+            <span className="font-medium">{maybe(`format.${format}`) ?? t('format.other')}</span>
+            <span className="mono ms-2 text-xs text-ink-3">.{format}</span>
+            {/* a format whose rules this tool does not hold: what a seal set here would cover is said */}
+            {file.report.content === 'not-checked' && file.canSeal && <span className="mt-1 block text-sm text-ink-3">{t('content.unchecked.seal')}</span>}
+          </dd>
+        </div>
+      )}
       {file.person && (
         <div className={row}>
           <dt className="text-ink-3">{t('file.person')}</dt>
@@ -211,11 +223,12 @@ export function Whose({ file }: { file: Inspection }) {
   )
 }
 
-export function verdictOf(report: Report): { key: 'sealed' | 'some' | 'none' | 'invalid' | 'refused'; tone: Tone } {
+export function verdictOf(report: Report): { key: 'sealed' | 'sealed-only' | 'some' | 'none' | 'invalid' | 'refused'; tone: Tone } {
   // nothing was changed and the chain holds, but a seal is not believed: said apart from a file that does not hold together
   if (!report.valid && report.origin === 'refused' && report.integrity !== 'broken' && report.chain !== 'broken' && report.findings.every((f) => f.level !== 'error' || f.code.startsWith('origin-'))) return { key: 'refused', tone: 'alert' }
   if (!report.valid) return { key: 'invalid', tone: 'alert' }
-  if (report.sealed === 'all') return { key: 'sealed', tone: 'ok' }
+  // of a format whose rules this tool does not hold, the seals are said to hold and nothing is said of the content
+  if (report.sealed === 'all') return { key: report.content === 'not-checked' ? 'sealed-only' : 'sealed', tone: 'ok' }
   return { key: report.sealed === 'some' ? 'some' : 'none', tone: 'pending' }
 }
 
@@ -240,7 +253,7 @@ export function Verdict({ file }: { file: Inspection }) {
   }
   const say = (f: Finding) => `${f.segment ? `${t('file.segment', { n: f.segment })}. ` : ''}${maybe(`finding.${coded(f)}`, { path: f.path ?? '' }) ?? f.message}`
   const list = (level: Finding['level'], title: TextKey, tone: string) => {
-    const found = report.findings.filter((f) => f.level === level)
+    const found = report.findings.filter((f) => f.level === level && f.code !== 'content-not-checked')
     return found.length === 0 ? null : (
       <section>
         <h2 className="text-lg">{t(title)}</h2>
@@ -272,6 +285,11 @@ export function Verdict({ file }: { file: Inspection }) {
         ))}
       </div>
       {report.valid && report.origin !== 'known' && report.sealed !== 'none' && <p className="-mt-4 text-sm text-ink-3">{t(`directory.${file.directory}`)}</p>}
+      {report.content === 'not-checked' && (
+        <Notice tone="pending" title={t('content.unchecked', { format: report.format ?? '' })}>
+          {t('content.unchecked.text')}
+        </Notice>
+      )}
       {list('error', 'verify.errors', 'text-wax-deep')}
       {list('warning', 'verify.warnings', 'text-ink-2')}
     </div>

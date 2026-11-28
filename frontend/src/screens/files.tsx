@@ -5,6 +5,7 @@ import { Button, Notice, Status } from '@/design/ui'
 import { api, download, type Inspection, type Key } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
 import { DropZone, FileSheet, Head, KeyChoice, Verdict, Whose, WitnessNote, bestKey, canSealWith, useAct, useProblem, verdictOf } from '@/parts/file'
+import { Payslips } from '@/parts/payslips'
 
 /** Saving an open file: the dialog of the system in the window, the browser's own download in development. */
 export function useSave(native: boolean) {
@@ -239,6 +240,8 @@ export function VerifyScreen({ native, given }: { native: boolean; given?: Inspe
           {(witnessing.error || saving.error) && <Notice tone="alert">{problem(witnessing.error ?? saving.error)}</Notice>}
         </div>
       </div>
+      {/* what the file says of salary, under its verdict and never without it */}
+      {file.hr && <Payslips hr={file.hr} report={file.report} />}
     </div>
   )
 }

@@ -1,0 +1,69 @@
+{
+  "about": "The kinds of the documents attached to an employee file, in hr.documents 0.2. The parts 0.1 hold a closed list in their schema: the first seven codes of this one. The salary statement and the work attestation are what a person in post asks of the employer for a third party, a bank for example (formats/hr/README.md, 10).",
+  "version": "0.1",
+  "codes": [
+    {
+      "code": "work-certificate",
+      "label": {
+        "en": "Work certificate",
+        "ar": "شهادة عمل"
+      }
+    },
+    {
+      "code": "employment-contract",
+      "label": {
+        "en": "Employment contract",
+        "ar": "عقد عمل"
+      }
+    },
+    {
+      "code": "contract-amendment",
+      "label": {
+        "en": "Amendment to the contract",
+        "ar": "ملحق عقد العمل"
+      }
+    },
+    {
+      "code": "payslip",
+      "label": {
+        "en": "Payslip",
+        "ar": "كشف الراتب"
+      }
+    },
+    {
+      "code": "diploma",
+      "label": {
+        "en": "Diploma",
+        "ar": "شهادة"
+      }
+    },
+    {
+      "code": "training-certificate",
+      "label": {
+        "en": "Training certificate",
+        "ar": "شهادة تكوين"
+      }
+    },
+    {
+      "code": "other",
+      "label": {
+        "en": "Other",
+        "ar": "أخرى"
+      }
+    },
+    {
+      "code": "salary-statement",
+      "label": {
+        "en": "Salary statement: the pay of several months on one document",
+        "ar": "كشف الأجور لعدة أشهر"
+      }
+    },
+    {
+      "code": "work-attestation",
+      "label": {
+        "en": "Work attestation: that the person is employed, at its date",
+        "ar": "شهادة تثبت أن الشخص يعمل لدى المستخدِم"
+      }
+    }
+  ]
+}

@@ -653,6 +653,10 @@ type SegmentReport struct {
 //	origin     who sealed each segment, as far as the verifier's trust store knows?
 type Report struct {
 	Format string `json:"format,omitempty"`
+	// Content: "checked" when the rules of the format were applied, "not-checked"
+	// when this reader does not hold them and verified the container, the seals
+	// and their times only (VerifyFile). Empty for a bare Verify.
+	Content string `json:"content,omitempty"`
 	// Valid: well formed, and nothing contradicts anything. An unsealed file can
 	// be valid, and proves nothing.
 	Valid bool `json:"valid"`

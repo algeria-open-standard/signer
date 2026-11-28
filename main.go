@@ -26,7 +26,7 @@ type native struct {
 }
 
 func (n *native) PickFile() (string, error) {
-	return n.app.Dialog.OpenFile().AttachToWindow(n.window).CanChooseFiles(true).AddFilter("Algeria Open Standard (*.hr)", "*.hr").AddFilter("All files (*.*)", "*.*").PromptForSingleSelection()
+	return n.app.Dialog.OpenFile().AttachToWindow(n.window).CanChooseFiles(true).AddFilter("Algeria Open Standard (*.hr, *.firm, *.books, *.invoice)", "*.hr;*.firm;*.books;*.invoice").AddFilter("All files (*.*)", "*.*").PromptForSingleSelection()
 }
 
 func (n *native) SaveFile(suggested string, data []byte) (bool, error) {

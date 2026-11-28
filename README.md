@@ -5,7 +5,7 @@ The seal keys of a company, kept on its own computer.
 AOS Signer is the desktop tool of [Algeria Open Standard](https://github.com/algeria-open-standard/standard).
 It creates the key pair of a company, keeps the private half encrypted on the
 computer of that company, and sets the company's seal on files in the formats
-of the standard, such as `.hr`. The software that writes those files (payroll,
+of the standard (`.hr`, `.firm`, `.books`, `.invoice`). The software that writes those files (payroll,
 accounting, any other) never holds a key: it exports a file, AOS Signer seals
 it.
 
@@ -38,6 +38,22 @@ it.
 - **Verify a file**: sealed, partly sealed, not sealed or invalid, never a bare
   "valid"; then integrity, chain and origin, each on its own; and for each seal
   whether its date was witnessed by a directory, or is only declared.
+  Under the verdict of an employee file, its payslips are laid out month by
+  month, each beside what the seal of its employer is worth; a part the holder
+  withheld is named by its path and nothing is said of what it held.
+- **Share a copy** (the format `.hr`, section 10): the holder of an employee
+  file gives part of it, the last three payslips for a bank for example. The
+  person ticks what the copy keeps; the rest is withheld, the seals and their
+  receipts stay valid, and the copy is read again before it is saved. It uses
+  no key: with "Verify a file" it is open while the keystore is closed, and
+  before one was ever made. A part written by year is given whole or not at
+  all; an attached document that may show what is withheld is pointed out;
+  the file that was opened is never changed.
+- **Any format of the standard, by its media type.** The container, the chain,
+  the seals and their dates are verified whatever the format, and any format
+  is sealed. The content is checked for `.hr` only, the format whose rules
+  this tool holds: of a `.firm`, a `.books` or an `.invoice` the window
+  says that the content was not checked, and never heads such a file "valid".
 - **Local API**: other software on the same computer can ask for a seal. Every
   request waits for an approval in the window. See [API.md](API.md).
 - **Journal**: what was sealed, for whom, with which key, asked by whom, and
@@ -143,9 +159,14 @@ cd frontend && pnpm dev                          # or with hot reload, on http:/
 | `internal/ui` | what the window asks of the application (`/ui/…`, served to the window only) |
 | `frontend` | the interface: React 19, Vite, Tailwind 4; texts in `src/i18n` |
 
-The examples of the standard are the test vectors: `sh scripts/vectors.sh`
-copies them into `internal/aos/testdata`, and the tests must reach the verdicts
-of `formats/hr/README.md` on each. When the repository of the standard is
+The examples of the standard are the test vectors, and each format says in
+`examples/vectors.json` what a conforming reader says of each file.
+`sh scripts/vectors.sh` copies the examples of every format, their
+`vectors.json` and the vocabularies of `.hr` into `internal/aos`; the tests
+read those files and keep no table of their own. On `.hr` they compare the
+five answers, each segment with the time of each seal, and the findings by
+code, level and segment. On the other formats they compare what the core
+gives, and that the content is said not to be checked. When the repository of the standard is
 beside this one and Node is installed, the tests also hand a file sealed here
 and a proof made here to the reference implementation, and check that it
 reads a seal witnessed here as sealed, its time proven. A directory is stood in

@@ -1,6 +1,6 @@
 {
-  "size": 5,
-  "head": "sha-256:37594d7e03e42798f9eef389342d75b93f3a8cfe2176df3b4c14861921777be4",
+  "size": 6,
+  "head": "sha-256:04afa9265c799a6763687a9336f0bc27cbf6d4ca2fb4d3c9e97123a18a8ca606",
   "entries": [
     {
       "seq": 1,
@@ -98,6 +98,18 @@
       },
       "previous": "sha-256:ff26f2c3ff54e780d0ea1b50ae0bd4f886d1551dc9bc3ef4a8bc9fc3e332a768",
       "hash": "sha-256:37594d7e03e42798f9eef389342d75b93f3a8cfe2176df3b4c14861921777be4"
+    },
+    {
+      "seq": 6,
+      "at": "2032-07-05T09:00:06Z",
+      "kind": "seal-witnessed",
+      "kid": null,
+      "holder": null,
+      "detail": {
+        "fingerprint": "sha-256:067f197300efbb71452c9a0058b3e585c14d25ecaf5bd3d02a36c3b791e626ca"
+      },
+      "previous": "sha-256:37594d7e03e42798f9eef389342d75b93f3a8cfe2176df3b4c14861921777be4",
+      "hash": "sha-256:04afa9265c799a6763687a9336f0bc27cbf6d4ca2fb4d3c9e97123a18a8ca606"
     }
   ]
 }

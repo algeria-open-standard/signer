@@ -43,6 +43,8 @@ var (
 	ErrNoFile     = errors.New("this file is no longer open")
 	ErrTooLarge   = errors.New("file too large")
 	ErrCannotSeal = errors.New("this file cannot be sealed")
+	// ErrCannotShare: not an employee file that can be read, or a part named that is not in it.
+	ErrCannotShare = errors.New("no copy of this file can be prepared")
 	// ErrOtherHolder: the key is held by another company than the issuer the file names.
 	ErrOtherHolder = errors.New("this key is held by another company than the issuer of the file")
 	ErrNoRequest   = errors.New("no such request")
@@ -135,6 +137,11 @@ type Inspection struct {
 	// CanWitness: a seal of this file was made with a key of this store and its
 	// date is only declared: the directory can still be asked to witness it.
 	CanWitness bool `json:"canWitness"`
+	// HR is what an employee file holds: its parts by segment, the months whose
+	// payslips are there, and those payslips. nil for any other format.
+	HR *aos.HRContent `json:"hr,omitempty"`
+	// Copy: this is a copy prepared here to be shared, some parts withheld, not yet saved.
+	Copy bool `json:"copy,omitempty"`
 }
 
 type opened struct {
@@ -142,6 +149,7 @@ type opened struct {
 	name    string
 	data    []byte
 	sealed  bool
+	copy    bool
 	witness *Witnessing
 	at      time.Time
 }
@@ -470,15 +478,15 @@ func (a *App) ownTrust() []aos.TrustKey {
 	return out
 }
 
+// verify judges a file of any format of the standard: its container, its
+// chain, its seals and their times always, and its content when this tool
+// holds the rules of its format (.hr). The report says which (Content).
 func verify(data []byte, trust aos.Trust) *aos.Report {
-	if file, err := aos.Open(data); err == nil && file.Format == "hr" {
-		return aos.VerifyHR(data, trust)
-	}
-	return aos.Verify(data, trust)
+	return aos.VerifyFile(data, trust)
 }
 
 func (a *App) inspect(f *opened) *Inspection {
-	out := &Inspection{ID: f.id, Name: f.name, Size: len(f.data), Digest: digestOf(f.data), Directory: "none", Keys: []KeyFit{}, Sealed: f.sealed, Witness: f.witness}
+	out := &Inspection{ID: f.id, Name: f.name, Size: len(f.data), Digest: digestOf(f.data), Directory: "none", Keys: []KeyFit{}, Sealed: f.sealed, Witness: f.witness, Copy: f.copy}
 	// a receipt is believed under any key the person confirmed for a directory
 	trust := aos.Trust{Keys: a.ownTrust(), Directories: a.believed()}
 	report := verify(f.data, trust)
@@ -521,6 +529,7 @@ func (a *App) inspect(f *opened) *Inspection {
 		out.WhyNot = "invalid"
 		return out
 	}
+	out.HR = aos.DescribeHR(f.data)
 	last := file.Segments[len(file.Segments)-1]
 	if _, header, problems := aos.ReadHeader(last); header != nil && len(problems) == 0 {
 		issuer := header.Issuer
@@ -531,7 +540,8 @@ func (a *App) inspect(f *opened) *Inspection {
 			}
 		}
 	}
-	for i := len(file.Segments) - 1; i >= 0 && out.Person == ""; i-- {
+	// the person a file is about is known for an employee file only
+	for i := len(file.Segments) - 1; i >= 0 && out.Person == "" && file.Format == aos.HR.ID; i-- {
 		if raw := file.Segments[i].File("parts/identity.json"); raw != nil {
 			if id, ok := aos.ReadIdentity(raw); ok {
 				out.Person = strings.TrimSpace(id.Person.GivenNames + " " + id.Person.FamilyName)
@@ -548,6 +558,48 @@ func (a *App) inspect(f *opened) *Inspection {
 	}
 	out.CanWitness = confirmed && len(a.toWitness(report)) > 0
 	return out
+}
+
+// copyName names the copy of a file that is prepared to be shared.
+func copyName(name string) string {
+	ext := filepath.Ext(name)
+	return strings.TrimSuffix(name, ext) + "-copy" + ext
+}
+
+// Share prepares a copy of an open employee file without the parts named: the
+// holder of a file may give it without some of its parts, and its seals stay
+// valid. No key is needed, and the file that was opened is not changed. The
+// copy is read again before it is handed back.
+func (a *App) Share(fileID string, drop []aos.Drop) (*Inspection, error) {
+	f, err := a.file(fileID)
+	if err != nil {
+		return nil, err
+	}
+	content := aos.DescribeHR(f.data)
+	if content == nil {
+		return nil, ErrCannotShare
+	}
+	// only a part that is there, in a segment of the file, can be withheld
+	there := map[aos.Drop]bool{}
+	for _, s := range content.Segments {
+		for _, p := range s.Parts {
+			if p.There {
+				there[aos.Drop{Sequence: s.Sequence, Path: p.Path}] = true
+			}
+		}
+	}
+	for _, d := range drop {
+		if !there[d] {
+			return nil, ErrCannotShare
+		}
+	}
+	data, err := aos.Withhold(f.data, drop)
+	if err != nil {
+		return nil, ErrCannotShare
+	}
+	g := a.keep(copyName(f.name), data, false)
+	g.copy = true
+	return a.inspect(g), nil
 }
 
 // sealAt names one seal of a file: its segment, and its rank among the seals of that segment.

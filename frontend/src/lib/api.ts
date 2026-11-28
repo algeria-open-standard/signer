@@ -126,6 +126,8 @@ export interface SegmentReport {
 }
 export interface Report {
   format?: string
+  /** checked: the rules of the format were applied; not-checked: the container, the seals and their times only. */
+  content?: 'checked' | 'not-checked'
   valid: boolean
   sealed: 'all' | 'some' | 'none' | 'not-checked'
   integrity: 'intact' | 'unproven' | 'broken'
@@ -133,6 +135,62 @@ export interface Report {
   origin: 'known' | 'unknown' | 'refused' | ''
   segments: SegmentReport[]
   findings: Finding[]
+}
+/** One line of a payslip: the label as printed, and the label the vocabulary of the standard gives its code. */
+export interface PayLine {
+  code: string
+  codeLabel?: Record<string, string>
+  label: string
+  kind: string
+  base?: string
+  rate?: string
+  quantity?: string
+  amount: string
+}
+export interface PayTotals {
+  gross?: string
+  contributoryBase?: string
+  employeeContributions?: string
+  taxableBase?: string
+  incomeTax?: string
+  net?: string
+  employerContributions?: string
+}
+export interface Payslip {
+  part: string
+  month: string
+  paidOn?: string
+  daysWorked?: number
+  hoursWorked?: number
+  currency: string
+  lines: PayLine[]
+  totals: PayTotals
+}
+/** One part of a segment of an employee file, as its header lists it. `there` is false for a part the holder withheld. */
+export interface HrPart {
+  path: string
+  type: string
+  there: boolean
+  months?: string[]
+  byMonth?: boolean
+  /** A part in JSON that bears a salt: once withheld, no guess of what it holds can be confirmed. */
+  salted?: boolean
+  document?: { kind: string; kindLabel?: Record<string, string>; title: string; issuedOn?: string }
+}
+export interface HrSegment {
+  sequence: number
+  employer: string
+  inPost: boolean
+  parts: HrPart[]
+  payslips: Payslip[]
+}
+/** What an employee file holds, segment by segment. */
+export interface HrContent {
+  segments: HrSegment[]
+}
+export interface Drop {
+  sequence: number
+  path: string
 }
 export interface Inspection {
   id: string
@@ -151,6 +209,10 @@ export interface Inspection {
   witness?: Witnessing
   /** A seal of this file was made with a key of this computer and its date is only declared. */
   canWitness: boolean
+  /** What an employee file holds; absent for any other format. */
+  hr?: HrContent
+  /** A copy prepared here to be shared, some parts withheld. */
+  copy?: boolean
 }
 export interface Request {
   id: string
@@ -227,6 +289,7 @@ export const api = {
   pick: () => call<Inspection | { cancelled: true }>('POST', '/pick'),
   seal: (id: string, kid: string) => call<Inspection>('POST', `/files/${id}/seal`, { kid }),
   witness: (id: string) => call<Inspection>('POST', `/files/${id}/witness`),
+  share: (id: string, drop: Drop[]) => call<Inspection>('POST', `/files/${id}/share`, { drop }),
   save: (id: string) => call<Saved>('POST', `/files/${id}/save`),
   close: (id: string) => call<void>('POST', `/files/${id}/close`),
 

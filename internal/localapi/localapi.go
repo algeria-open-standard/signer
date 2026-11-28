@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/algeria-open-standard/signer/internal/aos"
 	"github.com/algeria-open-standard/signer/internal/core"
 )
 
@@ -289,7 +290,11 @@ func (s *Server) seal(w http.ResponseWriter, r *http.Request) {
 	}
 	name, err := url.PathUnescape(r.Header.Get("X-AOS-Filename"))
 	if err != nil || strings.TrimSpace(name) == "" {
-		name = "file.hr"
+		// no name given: the file is named after its format, which its first entry states
+		name = "file"
+		if opened, err := aos.Open(data); err == nil {
+			name = "file." + opened.Format
+		}
 	}
 	req, err := s.App.AskSeal(who.requester, name, data)
 	switch {

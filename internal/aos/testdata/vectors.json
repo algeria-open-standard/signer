@@ -1,0 +1,591 @@
+{
+  "about": "The test vectors of .hr: every example file with what a conforming reader says of it, given the trust store trust.json. They also carry the vectors of the core, the seals and trust: unsealed and partly sealed files, a seal removed, a seal sealed late, the time of a seal witnessed by a directory, a revoked key with and without a receipt. The last three are of the format alone: payslips written by month, the copy from which a person withheld some of them, and a month written twice.",
+  "format": "hr",
+  "trust": "trust.json",
+  "how": "For each file: verify it with the trust store named here and apply the rules of the format (formats/hr/README.md). A conforming reader gives these answers, these states of the segments and these findings, by code, level and segment; the wording of a finding is its own. A seal whose time is \"proven\" gives the moment a directory witnessed.",
+  "vectors": [
+    {
+      "file": "amine-benali-2026.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2028.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2028-without-payroll.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2030.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 3,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2026-unsealed.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "none",
+        "integrity": "unproven",
+        "chain": "complete",
+        "origin": "unknown",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "unsealed",
+            "seals": []
+          }
+        ],
+        "findings": [
+          {
+            "code": "unsealed",
+            "level": "warning",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2030-mixed.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "some",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "unknown",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "unsealed",
+            "seals": []
+          },
+          {
+            "sequence": 3,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "unsealed",
+            "level": "warning",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2030-sealed-late.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 3,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "sealed-later",
+            "level": "warning",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2030-seal-removed.hr",
+      "expect": {
+        "valid": false,
+        "sealed": "some",
+        "integrity": "broken",
+        "chain": "complete",
+        "origin": "unknown",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "unsealed",
+            "seals": []
+          },
+          {
+            "sequence": 3,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "seal-removed",
+            "level": "error",
+            "segment": 2
+          },
+          {
+            "code": "unsealed",
+            "level": "warning",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2026-witnessed.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "proven",
+                "at": "2026-06-30T15:00:07Z"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2031-revoked-key-witnessed.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "proven",
+                "at": "2031-06-30T10:00:05Z"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "origin-note",
+            "level": "warning",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2031-revoked-key.hr",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "refused",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "origin-revoked",
+            "level": "error",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2026-witness-of-another-seal.hr",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "broken",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "witness-invalid",
+            "level": "error",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2026-witness-unknown-directory.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "witness-unknown",
+            "level": "warning",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2026-parts-0.2.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2028-parts-0.1-and-0.2.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2028-parts-0.1-and-0.2-another-person.hr",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "hr-subject",
+            "level": "error",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "amine-benali-2032-by-month.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "proven",
+                "at": "2032-07-05T09:00:06Z"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2032-by-month-last-three.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "proven",
+                "at": "2032-07-05T09:00:06Z"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "amine-benali-2032-by-month-twice.hr",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "hr-payslip-duplicate",
+            "level": "error",
+            "segment": 1
+          }
+        ]
+      }
+    }
+  ]
+}

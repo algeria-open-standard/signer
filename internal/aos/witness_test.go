@@ -74,16 +74,18 @@ func TestARequestIsWhatTheSpecificationWrites(t *testing.T) {
 	}
 }
 
+// When each seal of the examples was made is in the vectors of the standard
+// (standard_vectors_test.go). What the vectors do not hold is kept here: every
+// seal has a time, and a proven one names the directory that witnessed it and
+// its place in that directory's log.
 func TestTheTimeOfEachSealOfTheExamples(t *testing.T) {
 	trust := exampleTrust(t)
-	proven := map[string][2]any{
-		"amine-benali-2026-witnessed.hr":             {"2026-06-30T15:00:07Z", int64(2)},
-		"amine-benali-2031-revoked-key-witnessed.hr": {"2031-06-30T10:00:05Z", int64(4)},
+	entry := map[string]int64{
+		"amine-benali-2026-witnessed.hr":             2,
+		"amine-benali-2031-revoked-key-witnessed.hr": 4,
 	}
 	names, _ := filepath.Glob(filepath.Join("testdata", "*.hr"))
-	if len(names) != 13 {
-		t.Fatalf("%d example files, want 13", len(names))
-	}
+	proven := 0
 	for _, path := range names {
 		name := filepath.Base(path)
 		r := VerifyHR(read(t, name), trust)
@@ -92,15 +94,21 @@ func TestTheTimeOfEachSealOfTheExamples(t *testing.T) {
 				if seal.Time == nil {
 					t.Fatalf("%s: a seal without a time", name)
 				}
-				want, witnessed := proven[name]
-				switch {
-				case !witnessed && seal.Time.Status != "declared":
-					t.Errorf("%s: time %+v, want declared", name, seal.Time)
-				case witnessed && (seal.Time.Status != "proven" || seal.Time.At != want[0] || seal.Time.Log == nil || seal.Time.Log.Seq != want[1] || seal.Time.By == nil || seal.Time.By.Name != "AOS test directory"):
-					t.Errorf("%s: time %+v, want proven at %v, entry %v of the log", name, seal.Time, want[0], want[1])
+				if seal.Time.Status != "proven" {
+					continue
+				}
+				proven++
+				if seal.Time.By == nil || seal.Time.By.Name != "AOS test directory" || seal.Time.Log == nil || seal.Time.Log.Seq < 1 {
+					t.Errorf("%s: a proven time that does not name its directory and its place in the log: %+v", name, seal.Time)
+				}
+				if want, known := entry[name]; known && seal.Time.Log != nil && seal.Time.Log.Seq != want {
+					t.Errorf("%s: entry %d of the log, want %d", name, seal.Time.Log.Seq, want)
 				}
 			}
 		}
+	}
+	if proven < len(entry) {
+		t.Fatalf("%d proven times among the examples, at least %d expected", proven, len(entry))
 	}
 }
 

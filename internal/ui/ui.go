@@ -62,6 +62,7 @@ var codes = []struct {
 	{core.ErrNoFile, http.StatusNotFound, "no_file"},
 	{core.ErrTooLarge, http.StatusRequestEntityTooLarge, "too_large"},
 	{core.ErrCannotSeal, http.StatusConflict, "cannot_seal"},
+	{core.ErrCannotShare, http.StatusConflict, "cannot_share"},
 	{core.ErrOtherHolder, http.StatusConflict, "other_holder"},
 	{core.ErrNoRequest, http.StatusNotFound, "no_request"},
 	{core.ErrChallenge, http.StatusBadRequest, "challenge"},
@@ -307,6 +308,22 @@ func (h *Handler) Routes() http.Handler {
 	// asks the directory to witness the seals of the file that a key of the store made and that bear no receipt
 	mux.HandleFunc("POST /ui/files/{id}/witness", func(w http.ResponseWriter, r *http.Request) {
 		in, err := a.WitnessFile(r.PathValue("id"))
+		done(w, in, err)
+	})
+	// a copy to share: the parts named are withheld, the seals stay; no key is asked for and none is used
+	mux.HandleFunc("POST /ui/files/{id}/share", func(w http.ResponseWriter, r *http.Request) {
+		var b struct {
+			Drop []struct {
+				Sequence int
+				Path     string
+			}
+		}
+		_ = read(r, &b)
+		drop := []aos.Drop{}
+		for _, d := range b.Drop {
+			drop = append(drop, aos.Drop{Sequence: d.Sequence, Path: d.Path})
+		}
+		in, err := a.Share(r.PathValue("id"), drop)
 		done(w, in, err)
 	})
 	mux.HandleFunc("POST /ui/files/{id}/save", func(w http.ResponseWriter, r *http.Request) {

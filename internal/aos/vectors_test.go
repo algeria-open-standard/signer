@@ -10,9 +10,9 @@ import (
 	"testing"
 )
 
-// The published examples of the standard are its test vectors: this package
-// must reach the verdicts of formats/hr/README.md on every one of them. They
-// are copied into testdata by scripts/vectors.sh.
+// What the tests of this package share: the published examples of the
+// standard, copied into testdata by scripts/vectors.sh. The verdicts they must
+// reach are in standard_vectors_test.go, read from the standard's vectors.json.
 
 func read(t *testing.T, name string) []byte {
 	t.Helper()
@@ -58,46 +58,6 @@ func codes(r *Report, level string) string {
 		}
 	}
 	return strings.Join(out, ",")
-}
-
-func TestTheVectorsOfTheStandard(t *testing.T) {
-	trust := exampleTrust(t)
-	cases := []struct {
-		file                                     string
-		valid                                    bool
-		sealed, integrity, chain, origin, states string
-		errors, warnings                         string
-	}{
-		{"amine-benali-2026.hr", true, "all", "intact", "complete", "known", "sealed", "", ""},
-		{"amine-benali-2028.hr", true, "all", "intact", "complete", "known", "sealed,sealed", "", ""},
-		{"amine-benali-2028-without-payroll.hr", true, "all", "intact", "complete", "known", "sealed,sealed", "", ""},
-		{"amine-benali-2030.hr", true, "all", "intact", "complete", "known", "sealed,sealed,sealed", "", ""},
-		{"amine-benali-2026-unsealed.hr", true, "none", "unproven", "complete", "unknown", "unsealed", "", "unsealed"},
-		{"amine-benali-2030-mixed.hr", true, "some", "intact", "complete", "unknown", "sealed,unsealed,sealed", "", "unsealed"},
-		{"amine-benali-2030-sealed-late.hr", true, "all", "intact", "complete", "known", "sealed,sealed,sealed", "", "sealed-later"},
-		{"amine-benali-2030-seal-removed.hr", false, "some", "broken", "complete", "unknown", "sealed,unsealed,sealed", "seal-removed", "unsealed"},
-		// the time of a seal (seals and trust 0.3)
-		{"amine-benali-2026-witnessed.hr", true, "all", "intact", "complete", "known", "sealed", "", ""},
-		{"amine-benali-2031-revoked-key-witnessed.hr", true, "all", "intact", "complete", "known", "sealed", "", "origin-note"},
-		{"amine-benali-2031-revoked-key.hr", false, "all", "intact", "complete", "refused", "sealed", "origin-revoked", ""},
-		{"amine-benali-2026-witness-of-another-seal.hr", false, "all", "broken", "complete", "known", "sealed", "witness-invalid", ""},
-		{"amine-benali-2026-witness-unknown-directory.hr", true, "all", "intact", "complete", "known", "sealed", "", "witness-unknown"},
-	}
-	for _, c := range cases {
-		r := VerifyHR(read(t, c.file), trust)
-		states := []string{}
-		for _, s := range r.Segments {
-			states = append(states, s.Sealing)
-		}
-		got := []any{r.Valid, r.Sealed, r.Integrity, r.Chain, r.Origin, strings.Join(states, ","), codes(r, "error"), codes(r, "warning")}
-		want := []any{c.valid, c.sealed, c.integrity, c.chain, c.origin, c.states, c.errors, c.warnings}
-		for i := range want {
-			if got[i] != want[i] {
-				t.Errorf("%s: got %v, want %v", c.file, got, want)
-				break
-			}
-		}
-	}
 }
 
 // Sealed afterwards with the same key, the unsealed example holds what the

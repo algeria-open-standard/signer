@@ -1,0 +1,223 @@
+{
+  "about": "The test vectors of .firm: every example file with what a conforming reader says of it, given the trust store trust.json and no earlier card.",
+  "format": "firm",
+  "trust": "trust.json",
+  "how": "For each file: verify it with the trust store named here and apply the rules of the format (formats/firm/README.md). A conforming reader gives these answers, these states of the segments and these findings, by code, level and segment; the wording of a finding is its own. A seal whose time is \"proven\" gives the moment a directory witnessed.",
+  "vectors": [
+    {
+      "file": "atlas-conseil-2026.firm",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-unsealed.firm",
+      "expect": {
+        "valid": true,
+        "sealed": "none",
+        "integrity": "unproven",
+        "chain": "complete",
+        "origin": "unknown",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "unsealed",
+            "seals": []
+          }
+        ],
+        "findings": [
+          {
+            "code": "firm-bank-not-proven",
+            "level": "warning",
+            "segment": 1
+          },
+          {
+            "code": "unsealed",
+            "level": "warning",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2027-bank-changed.firm",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "firm-bank-changed",
+            "level": "warning",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2027-bank-changed-unsealed.firm",
+      "expect": {
+        "valid": true,
+        "sealed": "some",
+        "integrity": "unproven",
+        "chain": "complete",
+        "origin": "unknown",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "unsealed",
+            "seals": []
+          }
+        ],
+        "findings": [
+          {
+            "code": "firm-bank-changed",
+            "level": "warning",
+            "segment": 2
+          },
+          {
+            "code": "firm-bank-not-proven",
+            "level": "warning",
+            "segment": 2
+          },
+          {
+            "code": "unsealed",
+            "level": "warning",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2027-written-by-another.firm",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "firm-bank-changed",
+            "level": "warning",
+            "segment": 2
+          },
+          {
+            "code": "firm-bank-not-proven",
+            "level": "warning",
+            "segment": 2
+          },
+          {
+            "code": "firm-not-self-issued",
+            "level": "warning",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2027-another-company.firm",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "firm-subject",
+            "level": "error",
+            "segment": 2
+          }
+        ]
+      }
+    }
+  ]
+}

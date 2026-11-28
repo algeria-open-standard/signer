@@ -1,0 +1,307 @@
+{
+  "about": "The test vectors of .books: every example file with what a conforming reader says of it, given the trust store trust.json.",
+  "format": "books",
+  "trust": "trust.json",
+  "how": "For each file: verify it with the trust store named here and apply the rules of the format (formats/books/README.md). A conforming reader gives these answers, these states of the segments and these findings, by code, level and segment; the wording of a finding is its own. A seal whose time is \"proven\" gives the moment a directory witnessed.",
+  "vectors": [
+    {
+      "file": "atlas-conseil-2026-06.books",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-unsealed.books",
+      "expect": {
+        "valid": true,
+        "sealed": "none",
+        "integrity": "unproven",
+        "chain": "complete",
+        "origin": "unknown",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "unsealed",
+            "seals": []
+          }
+        ],
+        "findings": [
+          {
+            "code": "unsealed",
+            "level": "warning",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-reviewed.books",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-per-employee.books",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "books-personal-data",
+            "level": "warning",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-payroll-extract.books",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-unbalanced.books",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "books-unbalanced",
+            "level": "error",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-outside-cadre.books",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "books-account-outside-cadre",
+            "level": "error",
+            "segment": 1
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-rewritten.books",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "books-entry-duplicate",
+            "level": "error",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-another-currency.books",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "books-currency",
+            "level": "warning",
+            "segment": 2
+          },
+          {
+            "code": "books-currency-differs",
+            "level": "error",
+            "segment": 2
+          }
+        ]
+      }
+    },
+    {
+      "file": "atlas-conseil-2026-06-another-chart.books",
+      "expect": {
+        "valid": false,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": [
+          {
+            "code": "books-chart-differs",
+            "level": "error",
+            "segment": 2
+          }
+        ]
+      }
+    }
+  ]
+}
