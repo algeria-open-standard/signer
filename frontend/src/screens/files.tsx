@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { Button, Notice, Status } from '@/design/ui'
 import { api, download, type Inspection, type Key } from '@/lib/api'
@@ -40,6 +40,13 @@ export function SealScreen({ native, keys, given, onVerify, onKeys }: { native: 
   const saving = useSave(native)
   const usable = keys.filter((k) => !k.replacedAt)
 
+  // a file handed over from elsewhere (dropped on the window, or sent from the reading screen) replaces the one shown
+  useEffect(() => {
+    if (!given) return
+    setFile(given)
+    setSealed(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [given?.id])
   useEffect(() => {
     if (file) setKid(bestKey(file, keys))
     // the choice is proposed when a file comes in, then left to the person
@@ -153,6 +160,12 @@ export function SealScreen({ native, keys, given, onVerify, onKeys }: { native: 
                   {t('seal.other')}
                 </Button>
               </div>
+              {/* a file can be read before it is sealed, or without being sealed at all */}
+              <p>
+                <button type="button" onClick={() => onVerify(file)} className="link text-sm font-medium text-forest">
+                  {t('seal.read')}
+                </button>
+              </p>
             </>
           )}
         </div>
@@ -161,42 +174,71 @@ export function SealScreen({ native, keys, given, onVerify, onKeys }: { native: 
   )
 }
 
-/** Verifying a file: the seals, then three answers kept apart, then the segments. */
-export function VerifyScreen({ native, given }: { native: boolean; given?: Inspection | null }) {
+/**
+ * Opening a file: the first screen of the window, and the one way a file comes
+ * in to be read. The seals, then three answers kept apart, then the segments,
+ * then what the file says. Nothing here needs a key. From the open file the
+ * person goes on to what it allows: a copy to share, or, with the keys open,
+ * its seal.
+ */
+export function OpenScreen({
+  native,
+  file,
+  onFile,
+  onClose,
+  onShare,
+  onSeal,
+  below,
+}: {
+  native: boolean
+  /** The file that is open. The window holds it, so that it is still there when the person comes back from another section. */
+  file: Inspection | null
+  onFile: (file: Inspection) => void
+  onClose: () => void
+  onShare: () => void
+  /** Given once a keystore exists: a file whose last segment waits for a seal is then offered one. */
+  onSeal?: (file: Inspection) => void
+  below?: ReactNode
+}) {
   const { t } = useI18n()
   const problem = useProblem()
-  const [file, setFile] = useState<Inspection | null>(given ?? null)
   const witnessing = useAct()
   const saving = useSave(native)
-  const take = (next: Inspection | null) => {
-    setFile(next)
+  // another file: what was said of the one before is put down
+  useEffect(() => {
     saving.reset()
     witnessing.setError(null)
-  }
-  // a file that comes from another screen replaces the one shown
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => take(given ?? null), [given])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file?.id])
   if (!file)
     return (
       <div className="enter">
-        <Head title={t('verify.title')} lead={t('verify.lead')} />
-        <DropZone onFile={take} native={native} />
+        <Head title={t('open.title')} lead={t('open.lead')} />
+        <DropZone onFile={onFile} native={native} />
+        {below}
       </div>
     )
   const verdict = verdictOf(file.report)
   // a seal made with a key of this computer, whose date is only declared: the directory can still be asked
+  // With the keystore locked, the application refuses and the passphrase is asked for in place: the witnessing goes on once it is given.
   const witness = () =>
     void witnessing.run(() => api.witness(file.id)).then((out) => {
       if (!out) return
       saving.reset()
-      setFile(out)
+      onFile(out)
     })
   const witnessed = file.witness?.status === 'witnessed'
   return (
     <div className="enter">
-      <Head title={t('verify.title')}>
-        <Button variant="outline" onClick={() => take(null)}>
-          {t('verify.another')}
+      <Head title={t('open.title')}>
+        {file.canSeal && onSeal && <Button onClick={() => onSeal(file)}>{t('open.seal')}</Button>}
+        {file.hr && file.report.valid && (
+          <Button variant={file.canSeal && onSeal ? 'outline' : 'solid'} onClick={onShare}>
+            {t('open.share')}
+          </Button>
+        )}
+        <Button variant="outline" onClick={onClose}>
+          {t('open.close')}
         </Button>
       </Head>
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">

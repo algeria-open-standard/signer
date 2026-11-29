@@ -233,6 +233,8 @@ export interface State {
   port: number
   apiRunning: boolean
   minPassphrase: number
+  /** Moves each time the application put the open files down: the lock fell, or nobody was there for the delay. */
+  closed: number
 }
 export interface Challenge {
   directory: string

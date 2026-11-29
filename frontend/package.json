@@ -8,7 +8,8 @@
     "build:dev": "tsc && vite build --minify false --mode development",
     "build": "tsc && vite build --mode production",
     "lint": "oxlint src",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:wording": "node scripts/check-wording.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",

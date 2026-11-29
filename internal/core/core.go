@@ -207,7 +207,11 @@ type App struct {
 	files    map[string]*opened
 	requests []*Request
 	active   time.Time
-	pairing  *pairing
+	// rested: the open files were already put down for the time nobody has
+	// been there; closed counts each time they are, so that the window knows.
+	rested  bool
+	closed  uint64
+	pairing *pairing
 }
 
 type pairing struct {
@@ -216,11 +220,10 @@ type pairing struct {
 	tries   int
 }
 
-// New opens the application on a directory of data.
+// New opens the application on a directory of data. Nothing is written
+// there, and the directory itself is not made, until there is something to
+// keep: whoever only reads files leaves no trace on the computer.
 func New(dir string) (*App, error) {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return nil, err
-	}
 	store, err := keystore.Open(dir)
 	if err != nil {
 		return nil, err
@@ -282,6 +285,9 @@ func (a *App) write(name string, v any) error {
 	if err != nil {
 		return err
 	}
+	if err := os.MkdirAll(a.dir, 0o700); err != nil {
+		return err
+	}
 	tmp := filepath.Join(a.dir, name+".new")
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err != nil {
 		return err
@@ -308,11 +314,18 @@ func digestOf(data []byte) string {
 func (a *App) Touch() {
 	a.mu.Lock()
 	a.active = time.Now()
+	a.rested = false
 	a.mu.Unlock()
 }
 
-// Tick locks the store after the delay of the settings, and lets old requests
-// expire. The window calls it as it asks for the state.
+// Tick does what is due when nobody has been there for the delay of the
+// settings, and lets old requests expire. The window calls it as it asks for
+// the state.
+//
+// After the delay an open keystore is locked, which forgets the open files.
+// The files are forgotten just the same when there is no keystore, or a
+// locked one: a screen left alone does not go on showing the file someone was
+// reading, whatever the state of the keys. Nothing is written for it.
 func (a *App) Tick() {
 	a.mu.Lock()
 	idle := time.Since(a.active) > time.Duration(a.settings.LockMinutes)*time.Minute
@@ -323,22 +336,46 @@ func (a *App) Tick() {
 			close(r.done)
 		}
 	}
+	// once for each time nobody is there: a file opened by whoever comes back is theirs to read
+	rest := idle && !a.rested
+	if idle {
+		a.rested = true
+	}
 	a.mu.Unlock()
-	if idle && a.Store.Unlocked() {
+	switch {
+	case idle && a.Store.Unlocked():
 		a.Lock()
+	case rest:
+		a.forget()
 	}
 }
 
 // Lock locks the keystore and forgets the files that were open.
 func (a *App) Lock() {
 	a.Store.Lock()
+	a.forget()
+}
+
+// forget puts down the files that were open, those a request still waits for
+// set aside, and counts it.
+func (a *App) forget() {
 	a.mu.Lock()
 	for id := range a.files {
 		if !a.heldByRequest(id) {
 			delete(a.files, id)
 		}
 	}
+	a.closed++
 	a.mu.Unlock()
+}
+
+// Closed counts the times the open files were put down, by the lock or
+// because nobody was there. The window watches it: when it moves, what it
+// showed of a file is no longer the application's to answer for.
+func (a *App) Closed() uint64 {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.closed
 }
 
 func (a *App) heldByRequest(id string) bool {

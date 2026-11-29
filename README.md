@@ -19,6 +19,16 @@ it.
 
 ## What it does
 
+The window opens on reading. A file is opened, verified and read, and a copy
+of it prepared, with no key, no passphrase and nothing written on the
+computer. Sealing is the part that asks for a keystore: it is set up the day
+it is wanted, and its sections (Seal a file, Keys, Prove a key, Journal, and
+the settings once a keystore protects them) ask for the passphrase when they
+are entered, then let the person through to where they were going.
+
+- **Open a file**: the one way a file comes in, chosen or dropped anywhere on
+  the window. It is verified and read; from there the person prepares a copy
+  to share, or, with the keys open, sets its seal.
 - **Keys**: create a key, or import one made by the reference tool
   (`aos keygen`); export its public half as the `key.pub.json` the key
   directory expects; mark a key as replaced.
@@ -34,21 +44,33 @@ it.
   the screen says that its date is only declared, what to do, and what that
   costs: the day a key is revoked, readers stop believing the seals no receipt
   places before the revocation. A seal already set can be witnessed afterwards,
-  from "Verify a file".
-- **Verify a file**: sealed, partly sealed, not sealed or invalid, never a bare
+  from the open file.
+- **Verifying**, on "Open a file": sealed, partly sealed, not sealed or invalid, never a bare
   "valid"; then integrity, chain and origin, each on its own; and for each seal
   whether its date was witnessed by a directory, or is only declared.
   Under the verdict of an employee file, its payslips are laid out month by
   month, each beside what the seal of its employer is worth; a part the holder
   withheld is named by its path and nothing is said of what it held.
-- **Share a copy** (the format `.hr`, section 10): the holder of an employee
-  file gives part of it, the last three payslips for a bank for example. The
-  person ticks what the copy keeps; the rest is withheld, the seals and their
-  receipts stay valid, and the copy is read again before it is saved. It uses
-  no key: with "Verify a file" it is open while the keystore is closed, and
-  before one was ever made. A part written by year is given whole or not at
+- **A copy to share**, from an open employee file (the format `.hr`, section
+  10): its holder gives part of it, the last three payslips for a bank for
+  example. The person ticks what the copy keeps; the rest is withheld, the
+  seals and their receipts stay valid, and the copy is read again before it is
+  saved. It uses no key: like reading, it works while the keystore is locked,
+  and before one was ever made. A part written by year is given whole or not at
   all; an attached document that may show what is withheld is pointed out;
   the file that was opened is never changed.
+- **The open file stays open.** Going to another section and coming back
+  finds the file where it was left, with the copy begun of it and what was
+  ticked. It is closed by "Close the file", by opening another, by the lock, or
+  when nobody has been there for the delay of the settings (10 minutes unless
+  changed): the application then forgets every open file, the one being read
+  too, whether the keystore is open, locked or was never made. A screen left
+  alone does not go on showing a file.
+- **The passphrase is asked for where it is needed.** With the keystore locked,
+  an act that needs it (sealing the open file, having a date witnessed, changing
+  the directory) asks for the passphrase over the window and goes on once it is
+  given; put off, it leaves things as they were. Locked, the settings show the
+  directory and the key confirmed for it, to be read and checked, not changed.
 - **Any format of the standard, by its media type.** The container, the chain,
   the seals and their dates are verified whatever the format, and any format
   is sealed. The content is checked for `.hr` only, the format whose rules
@@ -114,7 +136,7 @@ Linux), with a React interface embedded in the executable.
 Needs Go 1.26, Node 24 and pnpm 9.
 
 ```sh
-cd frontend && pnpm install && pnpm exec tsc && pnpm exec oxlint src && pnpm exec vite build && cd ..
+cd frontend && pnpm install && pnpm exec tsc && pnpm exec oxlint src && pnpm check:wording && pnpm exec vite build && cd ..
 go vet ./... && go test ./internal/...
 ```
 

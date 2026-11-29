@@ -10,6 +10,7 @@ tasks:
       - pnpm install --frozen-lockfile
       - pnpm exec tsc
       - pnpm exec oxlint src
+      - pnpm check:wording
       - pnpm exec vite build
 
   test:

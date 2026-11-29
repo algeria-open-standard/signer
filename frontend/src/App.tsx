@@ -1,98 +1,85 @@
-import { FileCheck2, FileOutput, KeyRound, Lock, LockOpen, ScrollText, Settings as Cog, ShieldCheck, Stamp, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { FileCheck2, KeyRound, Lock, LockOpen, ScrollText, Settings as Cog, ShieldCheck, Stamp, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 
-import { Rosette, Seal, Weave } from '@/design/motifs'
+import { Rosette, Seal } from '@/design/motifs'
 import { Button, Field, Input, Notice, cx } from '@/design/ui'
 import type { Key as TextKey } from '@/i18n/en'
 import { api, type Inspection, type Key, type Request, type State } from '@/lib/api'
 import { I18nProvider, useI18n, type Lang } from '@/lib/i18n'
-import { FileSheet, KeyChoice, Whose, bestKey, canSealWith, useAct, useProblem } from '@/parts/file'
-import { SealScreen, VerifyScreen } from '@/screens/files'
+import { FileSheet, KeyChoice, KeysGate, Whose, bestKey, canSealWith, useAct, useProblem } from '@/parts/file'
+import { OpenScreen, SealScreen } from '@/screens/files'
 import { JournalScreen, KeysScreen, ProveScreen } from '@/screens/keys'
 import { SettingsScreen } from '@/screens/settings'
-import { ShareScreen } from '@/screens/share'
+import { ShareScreen, newDraft, type CopyDraft } from '@/screens/share'
 
-type Section = 'seal' | 'verify' | 'share' | 'keys' | 'prove' | 'journal' | 'settings'
-/** What needs no key: these sections are open while the keystore is closed, and before one was ever made. */
-const KEYLESS: Section[] = ['verify', 'share']
-const SECTIONS: { id: Section; label: TextKey; icon: LucideIcon }[] = [
+/*
+ * The window opens on reading: a file is opened, verified, read, and a copy of
+ * it prepared, with no key and no passphrase. Sealing is the part that asks
+ * for the keystore: its sections are in the rail from the first day, and each
+ * asks for the passphrase when it is entered, then lets the person through to
+ * where they were going.
+ */
+
+type Section = 'open' | 'seal' | 'keys' | 'prove' | 'journal' | 'settings'
+const RAIL: { id: Section; label: TextKey; icon: LucideIcon }[] = [
+  { id: 'open', label: 'nav.open', icon: FileCheck2 },
   { id: 'seal', label: 'nav.seal', icon: Stamp },
-  { id: 'verify', label: 'nav.verify', icon: FileCheck2 },
-  { id: 'share', label: 'nav.share', icon: FileOutput },
   { id: 'keys', label: 'nav.keys', icon: KeyRound },
   { id: 'prove', label: 'nav.prove', icon: ShieldCheck },
   { id: 'journal', label: 'nav.journal', icon: ScrollText },
   { id: 'settings', label: 'nav.settings', icon: Cog },
 ]
 
-/** The door: the keystore is made on the first day, and opened with its passphrase after. */
-function Door({ state, onOpen, setLang, onKeyless }: { state: State; onOpen: () => void; setLang: (lang: Lang) => void; onKeyless: () => void }) {
-  const { t, lang } = useI18n()
+/**
+ * Whether a section waits for the keystore. Sealing, the keys and what was done
+ * with them do. The settings do not: locked, they show what a reader may see
+ * (the language, the directory as it is set) and ask for the passphrase at the
+ * moment something the keystore protects is to be changed.
+ */
+function waits(section: Section, state: State): boolean {
+  if (state.unlocked) return false
+  return section === 'seal' || section === 'keys' || section === 'prove' || section === 'journal'
+}
+
+/** The keystore, asked for where it is needed: made on the day sealing is set up, opened with its passphrase after. */
+function Gate({ state, onOpen, waiting, onLater }: { state: State; onOpen: () => void; waiting?: number; onLater?: () => void }) {
+  const { t } = useI18n()
   const problem = useProblem()
   const first = !state.exists
   const [passphrase, setPassphrase] = useState('')
   const [again, setAgain] = useState('')
-  const { busy, error, run, setError } = useAct()
+  // the gate is where the keystore is asked for: what goes wrong in it is said in it
+  const { busy, error, run, setError } = useAct({ gated: false })
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (first && [...passphrase].length < state.minPassphrase) return setError('short')
     if (first && passphrase !== again) return setError('again')
     void run(() => (first ? api.create(passphrase) : api.unlock(passphrase))).then((out) => out !== undefined && onOpen())
   }
-  const waiting = state.requests.length
   return (
-    <div className="grid h-full grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-      <div className="relative isolate flex flex-col justify-between overflow-hidden bg-night p-10 text-paper">
-        <Rosette className="pointer-events-none absolute -end-48 -bottom-48 -z-10 text-brass opacity-40" size={640} />
-        <div className="flex items-center gap-3">
-          <Seal size={44} tone="light" drawn />
-          <span className="font-display text-2xl font-semibold">{t('app.name')}</span>
-        </div>
-        <div>
-          <p className="rise max-w-sm font-display text-[2rem] leading-tight font-medium">{t('app.tagline')}</p>
-          <ul className="mt-8 grid max-w-sm gap-0 text-paper/75">
-            {(['lock.panel.1', 'lock.panel.2', 'lock.panel.3'] as const).map((key, i) => (
-              <li key={key} className="rise border-t border-white/12 py-3" style={{ ['--delay' as string]: `${0.15 + i * 0.1}s` }}>
-                {t(key)}
-              </li>
-            ))}
-          </ul>
-        </div>
+    <form onSubmit={submit} className="grid w-full max-w-sm gap-5">
+      <div>
+        <h1 className="text-[2rem]">{t(first ? 'setup.title' : 'lock.title')}</h1>
+        <p className="mt-2 text-ink-2">{t(first ? 'setup.lead' : 'lock.lead')}</p>
       </div>
-      <div className="relative isolate grid place-items-center overflow-hidden p-10">
-        <Weave className="absolute inset-0 -z-10 rtl:-scale-x-100" opacity={0.35} fade="radial-gradient(ellipse at 80% 10%, black 5%, transparent 65%)" />
-        <div className="absolute end-8 top-7 inline-flex rounded-lg p-0.5 ring-1 ring-ink/12">
-          {(['en', 'ar'] as const).map((code) => (
-            <button key={code} type="button" lang={code} aria-pressed={lang === code} onClick={() => setLang(code)} className={cx('rounded-md px-2.5 py-1 text-sm font-medium transition-colors', lang === code ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink')}>
-              {code === 'en' ? 'EN' : 'ع'}
-            </button>
-          ))}
-        </div>
-        <form onSubmit={submit} className="rise grid w-full max-w-sm gap-5">
-          <div>
-            <h1 className="text-[2rem]">{t(first ? 'first.title' : 'lock.title')}</h1>
-            <p className="mt-2 text-ink-2">{t(first ? 'first.lead' : 'lock.lead')}</p>
-          </div>
-          {!first && waiting > 0 && <Notice tone="pending">{t('lock.waiting', { count: waiting })}</Notice>}
-          <Field label={t('lock.passphrase')} hint={first ? t('first.hint', { min: state.minPassphrase }) : undefined}>
-            {(f) => <Input {...f} type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoFocus required autoComplete="off" />}
-          </Field>
-          {first && <Field label={t('first.again')}>{(f) => <Input {...f} type="password" value={again} onChange={(e) => setAgain(e.target.value)} required autoComplete="off" />}</Field>}
-          {first && <p className="text-sm text-ink-3">{t('first.warning')}</p>}
-          {error && <Notice tone="alert">{problem(error, { min: state.minPassphrase })}</Notice>}
-          <Button type="submit" size="large" busy={busy}>
-            {t(first ? 'first.submit' : 'lock.submit')}
+      {!!waiting && <Notice tone="pending">{t('lock.waiting', { count: waiting })}</Notice>}
+      <Field label={t('lock.passphrase')} hint={first ? t('first.hint', { min: state.minPassphrase }) : undefined}>
+        {(f) => <Input {...f} type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoFocus required autoComplete="off" />}
+      </Field>
+      {first && <Field label={t('first.again')}>{(f) => <Input {...f} type="password" value={again} onChange={(e) => setAgain(e.target.value)} required autoComplete="off" />}</Field>}
+      {first && <p className="text-sm text-ink-3">{t('first.warning')}</p>}
+      {error && <Notice tone="alert">{problem(error, { min: state.minPassphrase })}</Notice>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="large" busy={busy}>
+          {t(first ? 'first.submit' : 'lock.submit')}
+        </Button>
+        {onLater && (
+          <Button size="large" variant="quiet" onClick={onLater}>
+            {t('gate.later')}
           </Button>
-          {/* verifying a file and preparing a copy to share use no key: they are open without the keystore */}
-          <p className="border-t border-paper-3 pt-4 text-sm text-ink-3">
-            {t('lock.keyless')}{' '}
-            <button type="button" onClick={onKeyless} className="link font-medium text-forest">
-              {t('lock.keyless.go')}
-            </button>
-          </p>
-        </form>
+        )}
       </div>
-    </div>
+    </form>
   )
 }
 
@@ -162,23 +149,169 @@ function Approval({ request, more, keys, onSettled, onKeys }: { request: Request
   )
 }
 
-function Window({ state, reload, keyless, onDoor }: { state: State; reload: () => void; keyless?: boolean; onDoor?: () => void }) {
-  const { t } = useI18n()
-  const [section, setSection] = useState<Section>(keyless ? 'verify' : 'seal')
+function Window({ state, reload, setLang }: { state: State; reload: () => void; setLang: (lang: Lang) => void }) {
+  const { t, lang } = useI18n()
+  const problem = useProblem()
+  const [section, setSection] = useState<Section>('open')
+  // The file that is open. The window holds it, with the copy being prepared of
+  // it, so that both are as the person left them when they come back from
+  // another section. It goes when another file is opened, when the person
+  // closes it, or when the lock falls.
+  const [opened, setOpened] = useState<Inspection | null>(null)
+  // the copy to share of it: its choices once begun, and whether it is the one on screen
+  const [draft, setDraft] = useState<CopyDraft | null>(null)
+  const [sharing, setSharing] = useState(false)
+  // the file handed to the seal
+  const [toSeal, setToSeal] = useState<Inspection | null>(null)
   const [keys, setKeys] = useState<Key[]>([])
-  const [toVerify, setToVerify] = useState<Inspection | null>(null)
+  // the passphrase asked from the rail, by an act that needs the keys, or because other software waits; the requests the person put off
+  const [asked, setAsked] = useState(false)
+  const [later, setLater] = useState('')
   const [hidden, setHidden] = useState<string | null>(null)
+  const dropping = useAct({ gated: false })
   const reloadKeys = useCallback(() => void api.keys().then(setKeys, () => {}), [])
-  useEffect(reloadKeys, [reloadKeys])
 
+  // Where the person was on the reading screen and on the copy: found again on the way back.
+  const scroller = useRef<HTMLElement>(null)
+  const places = useRef({ read: 0, share: 0 })
+  const pane = section !== 'open' ? section : sharing && opened && draft ? 'share' : 'read'
+  const leave = () => {
+    if ((pane === 'read' || pane === 'share') && scroller.current) places.current[pane] = scroller.current.scrollTop
+  }
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = pane === 'read' || pane === 'share' ? places.current[pane] : 0
+  }, [pane])
+
+  // The acts that wait for the keystore: each is answered once the keys are open, or when the person puts the passphrase off.
+  const waiters = useRef<((open: boolean) => void)[]>([])
+  const unlocked = useRef(state.unlocked)
+  const settle = useCallback((open: boolean) => {
+    const all = waiters.current
+    waiters.current = []
+    for (const answer of all) answer(open)
+  }, [])
+  const askKeys = useCallback(
+    () =>
+      unlocked.current
+        ? Promise.resolve(true)
+        : new Promise<boolean>((answer) => {
+            waiters.current.push(answer)
+            setAsked(true)
+          }),
+    [],
+  )
+
+  // The lock falls (by hand, or after the delay): the window goes back to
+  // reading, and nothing that needed the keys stays on it. The application
+  // forgets the open files with the lock, the one being read too: a screen left
+  // alone does not go on showing someone's payslips. The reading screen is
+  // empty again.
+  const was = useRef(state.unlocked)
+  useEffect(() => {
+    unlocked.current = state.unlocked
+    if (was.current && !state.unlocked) {
+      places.current = { read: 0, share: 0 }
+      setSection('open')
+      setOpened(null)
+      setDraft(null)
+      setSharing(false)
+      setToSeal(null)
+      setKeys([])
+    }
+    if (state.unlocked) {
+      setAsked(false)
+      reloadKeys()
+      settle(true)
+    }
+    was.current = state.unlocked
+  }, [state.unlocked, reloadKeys, settle])
+
+  // Nobody was there for the delay: the application put the open files down,
+  // whatever the state of the keys, and says so by this count. What the window
+  // showed of a file goes with it, and the reading screen is empty again.
+  const closedAt = useRef(state.closed)
+  useEffect(() => {
+    if (closedAt.current === state.closed) return
+    closedAt.current = state.closed
+    if (!opened && !toSeal) return
+    places.current = { read: 0, share: 0 }
+    setSection('open')
+    setOpened(null)
+    setDraft(null)
+    setSharing(false)
+    setToSeal(null)
+    // only the count says that the files were put down
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.closed])
+
+  /** Another section of the rail. The open file stays as it is; the file handed to the seal is put down. */
   const go = (next: Section) => {
-    setToVerify(null)
+    leave()
+    setToSeal(null)
     setSection(next)
   }
+  /** The copy begun of the open file is put down, and the application forgets the one it made. */
+  const dropDraft = () => {
+    if (draft?.copy) void api.close(draft.copy.id).catch(() => {})
+    setDraft(null)
+    setSharing(false)
+  }
+  /** The open file gives way: to another, or to none. The application forgets the one that goes, and the copy begun of it goes with it. */
+  const show = (next: Inspection | null) => {
+    if (opened?.id !== next?.id) {
+      if (opened) void api.close(opened.id).catch(() => {})
+      places.current = { read: 0, share: 0 }
+      dropDraft()
+    } else {
+      leave()
+      setSharing(false)
+    }
+    setOpened(next)
+  }
+  /** A file that comes in is read first. From there the person goes on to what it allows: a copy to share, or, once a keystore exists, its seal. */
+  const read = (file: Inspection) => {
+    setToSeal(null)
+    show(file)
+    setSection('open')
+  }
+  /** The open file goes to the seal. The keystore is asked for first when it is locked, and the person lands on the seal once it is open. */
+  const seal = (file: Inspection) =>
+    void askKeys().then((open) => {
+      if (!open) return
+      places.current = { read: 0, share: 0 }
+      dropDraft()
+      setOpened(null)
+      setToSeal(file)
+      setSection('seal')
+    })
+  // a file dropped anywhere on the window; the places made for a file take theirs first
+  const dropAnywhere = (e: DragEvent) => {
+    e.preventDefault()
+    const file = e.dataTransfer.files[0]
+    if (file) void dropping.run(() => api.open(file)).then((in_) => in_ && read(in_))
+  }
+
+  const ids = state.requests.map((r) => r.id).join(' ')
+  const waitingCount = state.requests.length
+  // other software waits and the keys are closed: the passphrase is asked for, as it always was
+  const gateOver = !state.unlocked && (asked || (waitingCount > 0 && later !== ids))
   // the first request that waits is shown; going to the keys to make one puts it aside for a moment
-  const request = keyless ? undefined : state.requests.find((r) => r.id !== hidden)
-  return (
-    <div className="flex h-full">
+  const request = state.unlocked ? state.requests.find((r) => r.id !== hidden) : undefined
+  const locked = waits(section, state)
+  const current = section
+
+  // what the reading screen says of sealing before a keystore was ever made: one line, one act
+  const sealing = state.exists ? null : (
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-paper-3 pt-5">
+      <p className="max-w-xl text-ink-2">{t('open.sealing')}</p>
+      <Button variant="outline" onClick={() => go('keys')}>
+        {t('setup.go')}
+      </Button>
+    </div>
+  )
+
+  const content = (
+    <div className="flex h-full" onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()} onDrop={dropAnywhere}>
       <aside className="relative isolate flex w-60 shrink-0 flex-col overflow-hidden bg-night text-paper">
         <Rosette className="pointer-events-none absolute -start-44 -bottom-44 -z-10 text-brass opacity-30" size={440} />
         <div className="flex items-center gap-3 px-5 pt-6 pb-7">
@@ -186,53 +319,125 @@ function Window({ state, reload, keyless, onDoor }: { state: State; reload: () =
           <span className="font-display text-lg font-semibold">{t('app.name')}</span>
         </div>
         <nav aria-label={t('nav.label')} className="grid gap-0.5 px-3">
-          {SECTIONS.filter(({ id }) => !keyless || KEYLESS.includes(id)).map(({ id, label, icon: Icon }) => (
+          {RAIL.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => go(id)}
-              aria-current={section === id ? 'page' : undefined}
+              aria-current={current === id ? 'page' : undefined}
               className={cx(
                 'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-start text-[0.95rem] transition-colors before:absolute before:inset-y-2.5 before:start-0 before:w-0.5 before:rounded-full before:bg-brass-light before:transition-transform before:duration-300',
-                section === id ? 'bg-white/[0.07] font-medium text-paper before:scale-y-100' : 'text-paper/65 before:scale-y-0 hover:bg-white/[0.04] hover:text-paper',
+                current === id ? 'bg-white/[0.07] font-medium text-paper before:scale-y-100' : 'text-paper/65 before:scale-y-0 hover:bg-white/[0.04] hover:text-paper',
               )}
             >
               <Icon className="size-[1.1rem] shrink-0" strokeWidth={1.7} aria-hidden="true" />
               {t(label)}
+              {waits(id, state) && (
+                <>
+                  <Lock className="ms-auto size-3.5 shrink-0 opacity-55" strokeWidth={1.7} aria-hidden="true" />
+                  <span className="sr-only">, {t('nav.locked')}</span>
+                </>
+              )}
             </button>
           ))}
         </nav>
         <div className="mt-auto grid gap-3 px-5 pb-5">
-          {keyless ? (
-            <>
-              <p className="text-xs text-paper/50">{t('rail.keyless')}</p>
-              <Button variant="quiet" size="small" className="justify-start bg-white/[0.06] text-paper hover:bg-white/[0.12]" onClick={onDoor}>
-                <LockOpen aria-hidden="true" />
-                {t(state.exists ? 'nav.unlock' : 'nav.create')}
-              </Button>
-            </>
-          ) : (
-            <>
-              <p className="text-xs text-paper/50">{state.apiRunning ? t('rail.api.on', { port: state.port }) : t('rail.api.off')}</p>
-              <Button variant="quiet" size="small" className="justify-start bg-white/[0.06] text-paper hover:bg-white/[0.12]" onClick={() => void api.lock().then(reload)}>
+          <p className="text-xs text-paper/50">{state.unlocked ? (state.apiRunning ? t('rail.api.on', { port: state.port }) : t('rail.api.off')) : t(state.exists ? 'rail.locked' : 'rail.none')}</p>
+          <div className="flex items-center justify-between gap-2">
+            {/* the lock is worked from here once there is a keystore; before that, sealing is set up from the reading screen */}
+            {state.unlocked ? (
+              <Button variant="quiet" size="small" className="min-w-0 flex-1 justify-start bg-white/[0.06] text-paper hover:bg-white/[0.12]" onClick={() => void api.lock().then(reload)}>
                 <Lock aria-hidden="true" />
                 {t('nav.lock')}
               </Button>
-            </>
-          )}
+            ) : state.exists ? (
+              <Button variant="quiet" size="small" className="min-w-0 flex-1 justify-start bg-white/[0.06] text-paper hover:bg-white/[0.12]" onClick={() => setAsked(true)}>
+                <LockOpen aria-hidden="true" />
+                {t('lock.submit')}
+              </Button>
+            ) : (
+              <span />
+            )}
+            {/* the language is the reader's to choose, whatever the state of the keystore */}
+            <div role="group" aria-label={t('settings.language')} className="inline-flex shrink-0 rounded-lg p-0.5 ring-1 ring-white/15">
+              {(['en', 'ar'] as const).map((code) => (
+                <button key={code} type="button" lang={code} aria-pressed={lang === code} onClick={() => setLang(code)} className={cx('rounded-md px-2 py-1 text-xs font-medium transition-colors', lang === code ? 'bg-paper text-night' : 'text-paper/65 hover:text-paper')}>
+                  {code === 'en' ? 'EN' : 'ع'}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl px-10 py-9" key={section}>
-          {section === 'seal' && <SealScreen native={state.native} keys={keys} onKeys={() => go('keys')} onVerify={(file) => (setToVerify(file), setSection('verify'))} />}
-          {section === 'verify' && <VerifyScreen native={state.native} given={toVerify} />}
-          {section === 'share' && <ShareScreen native={state.native} onVerify={(file) => (setToVerify(file), setSection('verify'))} />}
-          {section === 'keys' && <KeysScreen keys={keys} reload={reloadKeys} />}
-          {section === 'prove' && <ProveScreen />}
-          {section === 'journal' && <JournalScreen />}
-          {section === 'settings' && <SettingsScreen state={state} reload={reload} reloadKeys={reloadKeys} />}
+      <main ref={scroller} className="min-w-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-5xl px-10 py-9">
+          {dropping.error && (
+            <Notice tone="alert" className="mb-6">
+              {problem(dropping.error)}
+            </Notice>
+          )}
+          {/* One screen at a time. The open file and the copy begun of it are held by the window, so each comes back as the person left it. */}
+          <div key={`${pane} ${locked}`}>
+            {locked ? (
+              <div className="enter">
+                <Gate state={state} onOpen={reload} />
+              </div>
+            ) : (
+              <>
+                {pane === 'read' && (
+                  <OpenScreen
+                    native={state.native}
+                    file={opened}
+                    onFile={read}
+                    onClose={() => show(null)}
+                    onShare={() => {
+                      if (!opened) return
+                      leave()
+                      setDraft((was) => was ?? newDraft(opened))
+                      setSharing(true)
+                    }}
+                    onSeal={state.exists ? seal : undefined}
+                    below={sealing}
+                  />
+                )}
+                {pane === 'share' && opened && draft && (
+                  <ShareScreen
+                    native={state.native}
+                    given={opened}
+                    draft={draft}
+                    onDraft={(change) => setDraft((was) => (was ? change(was) : was))}
+                    onBack={() => {
+                      leave()
+                      setSharing(false)
+                    }}
+                  />
+                )}
+                {pane === 'seal' && <SealScreen native={state.native} keys={keys} given={toSeal} onKeys={() => go('keys')} onVerify={read} />}
+                {pane === 'keys' && <KeysScreen keys={keys} reload={reloadKeys} />}
+                {pane === 'prove' && <ProveScreen />}
+                {pane === 'journal' && <JournalScreen />}
+                {pane === 'settings' && <SettingsScreen state={state} reload={reload} reloadKeys={reloadKeys} />}
+              </>
+            )}
+          </div>
         </div>
       </main>
+      {gateOver && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-night/55 p-6 backdrop-blur-[2px]" role="dialog" aria-modal="true">
+          <div className="rise w-full max-w-md rounded-3xl border border-paper-3 bg-paper p-8 shadow-2xl">
+            <Gate
+              state={state}
+              onOpen={reload}
+              waiting={waitingCount}
+              onLater={() => {
+                setAsked(false)
+                setLater(ids)
+                settle(false)
+              }}
+            />
+          </div>
+        </div>
+      )}
       {request && (
         <Approval
           key={request.id}
@@ -249,12 +454,12 @@ function Window({ state, reload, keyless, onDoor }: { state: State; reload: () =
       )}
     </div>
   )
+  // every act of the window can ask for the keystore through this, and go on once it is open
+  return <KeysGate.Provider value={askKeys}>{content}</KeysGate.Provider>
 }
 
 export default function App() {
   const [state, setState] = useState<State | null>(null)
-  // the two sections that need no key, opened from the door while the keystore stays closed
-  const [keyless, setKeyless] = useState(false)
   const [down, setDown] = useState(false)
   const reload = useCallback(
     () =>
@@ -270,7 +475,9 @@ export default function App() {
     const timer = window.setInterval(reload, 1000)
     return () => window.clearInterval(timer)
   }, [reload])
-  // a hand on the window keeps the keystore open; an idle window lets it lock
+  // A hand on the window keeps the keystore open and the file being read on
+  // screen; a window left alone lets the one lock and the other close. Reading
+  // is done with the wheel and the pointer as much as with clicks and keys.
   const last = useRef(0)
   useEffect(() => {
     const touch = () => {
@@ -278,14 +485,13 @@ export default function App() {
       last.current = Date.now()
       void api.touch().catch(() => {})
     }
-    window.addEventListener('pointerdown', touch)
-    window.addEventListener('keydown', touch)
+    const signs = ['pointerdown', 'pointermove', 'wheel', 'keydown'] as const
+    for (const sign of signs) window.addEventListener(sign, touch, { passive: true })
     return () => {
-      window.removeEventListener('pointerdown', touch)
-      window.removeEventListener('keydown', touch)
+      for (const sign of signs) window.removeEventListener(sign, touch)
     }
   }, [])
-  // the language asked of the door before the keystore opens is kept as the setting
+  // the language is kept as the setting; it is the one thing a locked keystore lets change
   const setLang = useCallback(
     (lang: Lang) => {
       if (!state) return
@@ -295,20 +501,10 @@ export default function App() {
     },
     [state, reload],
   )
-  if (!state) return <div className="grid h-full place-items-center">{down && <ErrorLine />}</div>
+  if (!state) return <div className="grid h-full place-items-center">{down && <p className="text-ink-3">AOS Signer</p>}</div>
   return (
     <I18nProvider lang={state.settings.lang} setLang={setLang}>
-      {state.unlocked ? (
-        <Window key="open" state={state} reload={reload} />
-      ) : keyless ? (
-        <Window key="keyless" state={state} reload={reload} keyless onDoor={() => setKeyless(false)} />
-      ) : (
-        <Door state={state} onOpen={() => (setKeyless(false), reload())} setLang={setLang} onKeyless={() => setKeyless(true)} />
-      )}
+      <Window state={state} reload={reload} setLang={setLang} />
     </I18nProvider>
   )
-}
-
-function ErrorLine() {
-  return <p className="text-ink-3">AOS Signer</p>
 }

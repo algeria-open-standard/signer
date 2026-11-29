@@ -1,5 +1,5 @@
 import { Check, FileUp, Minus, X, type LucideIcon } from 'lucide-react'
-import { useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type DragEvent, type ReactNode } from 'react'
 
 import { khatamPath } from '@/design/motifs'
 import { Button, Notice, Status, cx, type Tone } from '@/design/ui'
@@ -16,8 +16,24 @@ export function useProblem() {
   return (code: string | null, vars?: Record<string, string | number>) => (code ? (maybe(`error.${code}`, vars) ?? t('error.invalid')) : undefined)
 }
 
-/** One act at a time: busy while it runs, the code of what went wrong after. */
-export function useAct() {
+/**
+ * The keystore, asked for from wherever an act needs it. The window gives this:
+ * it puts the passphrase before the person, over what they were doing, and
+ * answers true once the keys are open, false when the person puts it off.
+ */
+export const KeysGate = createContext<(() => Promise<boolean>) | null>(null)
+export const useKeysGate = () => useContext(KeysGate)
+
+const codeOf = (err: unknown) => (err instanceof ApiError ? err.code : 'invalid')
+
+/**
+ * One act at a time: busy while it runs, the code of what went wrong after.
+ * An act the application refuses because the keystore is locked is not a
+ * failure to read about: the passphrase is asked for in place, and the act
+ * goes on once the keys are open. Put off, it leaves things as they were.
+ */
+export function useAct({ gated = true }: { gated?: boolean } = {}) {
+  const gate = useKeysGate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   async function run<T>(act: () => Promise<T>): Promise<T | undefined> {
@@ -26,8 +42,17 @@ export function useAct() {
     try {
       return await act()
     } catch (err) {
-      setError(err instanceof ApiError ? err.code : 'invalid')
-      return undefined
+      if (!gated || !gate || codeOf(err) !== 'locked') {
+        setError(codeOf(err))
+        return undefined
+      }
+      if (!(await gate())) return undefined
+      try {
+        return await act()
+      } catch (again) {
+        setError(codeOf(again))
+        return undefined
+      }
     } finally {
       setBusy(false)
     }
@@ -63,6 +88,8 @@ export function DropZone({ onFile, native }: { onFile: (file: Inspection) => voi
   }
   const drop = (e: DragEvent) => {
     e.preventDefault()
+    // this place takes the file: the window, which takes what is dropped anywhere else, is not asked too
+    e.stopPropagation()
     setOver(false)
     take(e.dataTransfer.files[0])
   }
@@ -189,8 +216,11 @@ export function Whose({ file }: { file: Inspection }) {
         <div className={row}>
           <dt className="text-ink-3">{t('file.format')}</dt>
           <dd className="min-w-0">
-            <span className="font-medium">{maybe(`format.${format}`) ?? t('format.other')}</span>
-            <span className="mono ms-2 text-xs text-ink-3">.{format}</span>
+            {/* the gap is the row's: the extension keeps its own direction, so a margin of its own would fall on the wrong side in Arabic */}
+            <span className="inline-flex items-baseline gap-2">
+              <span className="font-medium">{maybe(`format.${format}`) ?? t('format.other')}</span>
+              <span className="mono text-xs text-ink-3">.{format}</span>
+            </span>
             {/* a format whose rules this tool does not hold: what a seal set here would cover is said */}
             {file.report.content === 'not-checked' && file.canSeal && <span className="mt-1 block text-sm text-ink-3">{t('content.unchecked.seal')}</span>}
           </dd>

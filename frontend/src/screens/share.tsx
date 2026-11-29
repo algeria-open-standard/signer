@@ -1,10 +1,10 @@
 import { Check } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 import { Button, Notice, Status } from '@/design/ui'
 import { api, type Drop, type HrPart, type HrSegment, type Inspection } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
-import { DropZone, FileSheet, Head, Whose, useAct, useProblem, verdictOf } from '@/parts/file'
+import { FileSheet, Head, Whose, useAct, useProblem, verdictOf } from '@/parts/file'
 import { Payslips, useMonthName, usePartName } from '@/parts/payslips'
 import { useSave } from '@/screens/files'
 
@@ -30,46 +30,49 @@ function latestPay(segments: HrSegment[]): { segment: HrSegment; months: string[
   return null
 }
 
-export function ShareScreen({ native, onVerify }: { native: boolean; onVerify: (file: Inspection) => void }) {
+/**
+ * The copy as the person left it: what it keeps, the copy once made, and a
+ * quick choice that a part written by year stood in the way of (the part, and
+ * the months it holds together). The window holds this for as long as the file
+ * is open, so that the choices are still there when the person comes back from
+ * the file or from another section.
+ */
+export interface CopyDraft {
+  kept: Set<string>
+  copy: Inspection | null
+  uncut: { path: string; months: string[] } | null
+}
+/** The whole file to begin with: the person takes away what they do not give. */
+export const newDraft = (file: Inspection): CopyDraft => ({ kept: all(file), copy: null, uncut: null })
+
+/**
+ * A copy to share, of the file the reading screen holds: an employee file
+ * that holds together, which is the only kind that screen offers a copy of.
+ * It goes back to the file without closing it.
+ */
+export function ShareScreen({ native, given: file, draft, onDraft, onBack }: { native: boolean; given: Inspection; draft: CopyDraft; onDraft: (change: (was: CopyDraft) => CopyDraft) => void; onBack: () => void }) {
   const { t, lang } = useI18n()
   const problem = useProblem()
   const monthName = useMonthName()
   const partName = usePartName()
-  const [file, setFile] = useState<Inspection | null>(null)
-  const [kept, setKept] = useState<Set<string>>(new Set())
-  const [copy, setCopy] = useState<Inspection | null>(null)
-  // a quick choice that a part written by year stands in the way of: the part, and the months it holds together
-  const [uncut, setUncut] = useState<{ path: string; months: string[] } | null>(null)
+  const { kept, copy, uncut } = draft
+  const patch = (next: Partial<CopyDraft>) => onDraft((was) => ({ ...was, ...next }))
+  const setCopy = (next: Inspection | null) => patch({ copy: next })
+  const setUncut = (next: CopyDraft['uncut']) => patch({ uncut: next })
   const sharing = useAct()
   const saving = useSave(native)
 
-  const segments = useMemo(() => file?.hr?.segments ?? [], [file])
+  const segments = useMemo(() => file.hr?.segments ?? [], [file])
   const there = useMemo(() => segments.flatMap((s) => s.parts.filter((p) => p.there).map((p) => ({ s, p }))), [segments])
 
-  const take = (next: Inspection | null) => {
-    if (file) void api.close(file.id).catch(() => {})
-    if (copy) void api.close(copy.id).catch(() => {})
-    setFile(next)
-    setCopy(null)
-    setUncut(null)
-    saving.reset()
-    sharing.setError(null)
-    // the whole file to begin with: the person takes away what they do not give
-    setKept(all(next))
-  }
-  const keepAll = () => {
-    setUncut(null)
-    setKept(all(file))
-  }
-  const toggle = (key: string) => {
-    setUncut(null)
-    setKept((was) => {
-      const next = new Set(was)
+  const keepAll = () => patch({ uncut: null, kept: all(file) })
+  const toggle = (key: string) =>
+    onDraft((was) => {
+      const next = new Set(was.kept)
       if (next.has(key)) next.delete(key)
       else next.add(key)
-      return next
+      return { ...was, uncut: null, kept: next }
     })
-  }
   const latest = latestPay(segments)
 
   /** The last months of the most recent employer: its identity, its employment, those payslips and what is attached; of the earlier employers, the identity alone. */
@@ -90,13 +93,11 @@ export function ShareScreen({ native, onVerify }: { native: boolean; onVerify: (
         else if (inside.length > 0) return setUncut({ path: p.path, months: held })
       }
     }
-    setUncut(null)
-    setKept(next)
+    patch({ uncut: null, kept: next })
   }
 
   const drop: Drop[] = there.filter(({ s, p }) => !kept.has(id(s.sequence, p.path))).map(({ s, p }) => ({ sequence: s.sequence, path: p.path }))
   const prepare = () =>
-    file &&
     void sharing.run(() => api.share(file.id, drop)).then((out) => {
       if (!out) return
       saving.reset()
@@ -108,36 +109,11 @@ export function ShareScreen({ native, onVerify }: { native: boolean; onVerify: (
     saving.reset()
   }
 
-  if (!file)
-    return (
-      <div className="enter">
-        <Head title={t('share.title')} lead={t('share.lead')} />
-        <DropZone onFile={take} native={native} />
-        <p className="mt-5 max-w-2xl text-sm text-ink-3">{t('share.nokey')}</p>
-      </div>
-    )
-
   const another = (
-    <Button variant="outline" onClick={() => take(null)}>
-      {t('share.another')}
+    <Button variant="outline" onClick={onBack}>
+      {t('share.back')}
     </Button>
   )
-
-  // only an employee file that holds together has a copy to share here
-  if (!file.hr || segments.length === 0 || !file.report.valid)
-    return (
-      <div className="enter">
-        <Head title={t('share.title')}>{another}</Head>
-        <div className="grid max-w-2xl gap-5">
-          <Notice tone={file.hr ? 'alert' : 'pending'} title={t(file.hr ? 'share.invalid' : 'share.nothr')}>
-            {t(file.hr ? 'share.invalid.fix' : 'share.nothr.fix')}
-          </Notice>
-          <div>
-            <Button onClick={() => onVerify(file)}>{t('share.verify')}</Button>
-          </div>
-        </div>
-      </div>
-    )
 
   // ---- the copy, read again ---------------------------------------------------------------
   if (copy) {

@@ -125,6 +125,25 @@ func (h *Handler) Routes() http.Handler {
 		}
 		reply(w, http.StatusOK, v)
 	}
+	// The window is open on reading whatever the state of the keystore, so what
+	// the keystore protects is refused here and not only hidden there.
+	// closed: a keystore exists and is locked. Whoever sits at the computer then
+	// reads files, and changes nothing of what the holder of the keys settled.
+	closed := func(w http.ResponseWriter) bool {
+		if a.Store.Exists() && !a.Store.Unlocked() {
+			fail(w, keystore.ErrLocked)
+			return true
+		}
+		return false
+	}
+	// noKeys: the keystore is not open, or was never made.
+	noKeys := func(w http.ResponseWriter) bool {
+		if !a.Store.Unlocked() {
+			fail(w, keystore.ErrLocked)
+			return true
+		}
+		return false
+	}
 
 	mux.HandleFunc("GET /ui/state", func(w http.ResponseWriter, r *http.Request) {
 		a.Tick()
@@ -132,6 +151,8 @@ func (h *Handler) Routes() http.Handler {
 			"version": core.Version, "exists": a.Store.Exists(), "unlocked": a.Store.Unlocked(), "native": h.Native != nil,
 			"settings": a.Settings(), "requests": a.Requests(), "port": core.Port, "apiRunning": h.APIRunning != nil && h.APIRunning(),
 			"minPassphrase": keystore.MinPassphrase,
+			// moves each time the open files were put down, by the lock or because nobody was there
+			"closed": a.Closed(),
 		})
 	})
 	mux.HandleFunc("POST /ui/touch", func(w http.ResponseWriter, r *http.Request) { ok(w) })
@@ -345,7 +366,12 @@ func (h *Handler) Routes() http.Handler {
 	})
 
 	// ---- journal, settings, requesters
-	mux.HandleFunc("GET /ui/journal", func(w http.ResponseWriter, r *http.Request) { reply(w, http.StatusOK, a.Journal()) })
+	mux.HandleFunc("GET /ui/journal", func(w http.ResponseWriter, r *http.Request) {
+		if noKeys(w) {
+			return
+		}
+		reply(w, http.StatusOK, a.Journal())
+	})
 	mux.HandleFunc("PUT /ui/settings", func(w http.ResponseWriter, r *http.Request) {
 		var b struct {
 			Lang        string
@@ -353,6 +379,13 @@ func (h *Handler) Routes() http.Handler {
 			API         bool
 		}
 		_ = read(r, &b)
+		// a locked keystore lets the language change, and nothing else
+		if now := a.Settings(); a.Store.Exists() && !a.Store.Unlocked() {
+			if b.LockMinutes != now.LockMinutes || b.API != now.API {
+				fail(w, keystore.ErrLocked)
+				return
+			}
+		}
 		if err := a.SaveSettings(b.Lang, b.LockMinutes, b.API); err != nil {
 			fail(w, err)
 			return
@@ -378,6 +411,9 @@ func (h *Handler) Routes() http.Handler {
 			JWK     aos.JWK
 		}
 		_ = read(r, &b)
+		if closed(w) {
+			return
+		}
 		if err := a.PinDirectory(b.Address, b.JWK); err != nil {
 			fail(w, err)
 			return
@@ -385,6 +421,9 @@ func (h *Handler) Routes() http.Handler {
 		ok(w)
 	})
 	mux.HandleFunc("DELETE /ui/directory", func(w http.ResponseWriter, r *http.Request) {
+		if closed(w) {
+			return
+		}
 		if err := a.ClearDirectory(); err != nil {
 			fail(w, err)
 			return
@@ -396,6 +435,9 @@ func (h *Handler) Routes() http.Handler {
 		reply(w, http.StatusOK, map[string]string{"state": state, "kid": kid})
 	})
 	mux.HandleFunc("POST /ui/directory/keys/{kid}/forget", func(w http.ResponseWriter, r *http.Request) {
+		if closed(w) {
+			return
+		}
 		if err := a.ForgetDirectoryKey(r.PathValue("kid")); err != nil {
 			fail(w, err)
 			return
@@ -416,6 +458,9 @@ func (h *Handler) Routes() http.Handler {
 		ok(w)
 	})
 	mux.HandleFunc("POST /ui/requesters/{id}/forget", func(w http.ResponseWriter, r *http.Request) {
+		if noKeys(w) {
+			return
+		}
 		if err := a.Forget(r.PathValue("id")); err != nil {
 			fail(w, err)
 			return
@@ -423,6 +468,9 @@ func (h *Handler) Routes() http.Handler {
 		ok(w)
 	})
 	mux.HandleFunc("POST /ui/pairing", func(w http.ResponseWriter, r *http.Request) {
+		if noKeys(w) {
+			return
+		}
 		code, expires := a.StartPairing()
 		reply(w, http.StatusOK, map[string]string{"code": code, "expires": expires.UTC().Format(time.RFC3339)})
 	})

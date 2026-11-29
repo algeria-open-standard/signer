@@ -177,7 +177,7 @@ Once `approved`, the answer also says with which key the file was sealed:
   its seal is only declared. That matters on one day: if the key is ever
   revoked, a reader no longer believes a seal that no receipt places before the
   revocation (AOS Trust 0.3, 3.1). Tell the person, and that the date can
-  still be witnessed afterwards in AOS Signer ("Verify a file", "Get the date
+  still be witnessed afterwards in AOS Signer ("Open a file", "Have the date
   witnessed") once the cause is removed. A caller that does not know `witness`
   ignores it: the member was added without changing the version of this
   contract.

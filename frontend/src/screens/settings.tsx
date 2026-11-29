@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Button, Dialog, Field, Input, Notice, Select, Status } from '@/design/ui'
 import { api, download, type DirectoryLook, type Settings, type State } from '@/lib/api'
 import { useI18n } from '@/lib/i18n'
-import { Head, useAct, useProblem } from '@/parts/file'
+import { Head, useAct, useKeysGate, useProblem } from '@/parts/file'
 
 function Row({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
@@ -156,6 +156,11 @@ function Passphrase({ open, min, onClose, onDone }: { open: boolean; min: number
  * The key directory. It is known by the key it seals with: that key is looked
  * at once, confirmed by the person, and kept. Nothing the directory says is
  * believed under another key until the person confirms that one too.
+ *
+ * The directory decides whose seals are believed, so a locked keystore lets it
+ * be read and checked, never changed: confirming a key, removing the directory
+ * or forgetting an earlier key asks for the passphrase in place, and goes on
+ * once it is given (the application itself refuses until then).
  */
 function DirectorySetting({ settings: s, reload }: { settings: Settings; reload: () => void }) {
   const { t, date } = useI18n()
@@ -289,7 +294,7 @@ function DirectorySetting({ settings: s, reload }: { settings: Settings; reload:
                     {d.address}
                   </span>
                 </span>
-                <Button variant="quiet" size="small" onClick={() => void api.forgetDirectoryKey(d.kid).then(reload)}>
+                <Button variant="quiet" size="small" onClick={() => void run(() => api.forgetDirectoryKey(d.kid)).then((out) => out !== undefined && reload())}>
                   {t('settings.directory.forget')}
                 </Button>
               </li>
@@ -305,6 +310,11 @@ export function SettingsScreen({ state, reload, reloadKeys }: { state: State; re
   const { t, date } = useI18n()
   const problem = useProblem()
   const s = state.settings
+  // Before a keystore is made the settings are the reader's: the language and the directory; the rest comes with sealing.
+  // With a keystore locked, the same two are shown, the directory to be read; the rest waits for the passphrase.
+  const closed = state.exists && !state.unlocked
+  const sealing = state.exists && state.unlocked
+  const askKeys = useKeysGate()
   const [note, setNote] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'restore' | 'passphrase' | null>(null)
   const { error, run } = useAct()
@@ -333,78 +343,97 @@ export function SettingsScreen({ state, reload, reloadKeys }: { state: State; re
             ))}
           </div>
         </Row>
-        <Row title={t('settings.lock')}>
-          <Select value={s.lockMinutes} onChange={(e) => save({ lockMinutes: Number(e.target.value) })} className="max-w-56" aria-label={t('settings.lock')}>
-            {[5, 10, 15, 30, 60].map((n) => (
-              <option key={n} value={n}>
-                {t('settings.minutes', { n })}
-              </option>
-            ))}
-          </Select>
-        </Row>
-        <Row title={t('settings.api')} text={t('settings.api.text')}>
-          <label className="flex items-center gap-3">
-            <input type="checkbox" checked={s.api} onChange={(e) => save({ api: e.target.checked })} className="size-4 accent-forest" />
-            <span className="font-medium">{t('settings.api.on')}</span>
-          </label>
-          {s.api && (
-            <p className="mt-3 text-sm text-ink-3">
-              {t('settings.api.address')} <span className="mono selectable text-ink-2">http://127.0.0.1:{state.port}</span>
-            </p>
-          )}
-          {s.api && !state.apiRunning && (
-            <Notice tone="alert" className="mt-3">
-              {t('settings.api.busy', { port: state.port })}
-            </Notice>
-          )}
-          <h3 className="mt-6 font-sans text-sm font-semibold tracking-normal">{t('settings.requesters')}</h3>
-          {s.requesters.length === 0 ? (
-            <p className="mt-1 text-sm text-ink-3">{t('settings.requesters.none')}</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-paper-3 border-y border-paper-3">
-              {s.requesters.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-4 py-2.5">
-                  <span className="min-w-0">
-                    <span className="selectable block truncate font-medium" dir="ltr">
-                      {r.name}
-                    </span>
-                    <span className="text-sm text-ink-3">
-                      {t(`settings.requester.${r.kind}`)}, {date(r.allowedAt)}
-                    </span>
-                  </span>
-                  <Button variant="quiet" size="small" onClick={() => void api.forget(r.id).then(reload)}>
-                    {t('settings.remove')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Pairing />
-        </Row>
+        {sealing && (
+          <>
+            <Row title={t('settings.lock')} text={t('settings.lock.text')}>
+              <Select value={s.lockMinutes} onChange={(e) => save({ lockMinutes: Number(e.target.value) })} className="max-w-56" aria-label={t('settings.lock')}>
+                {[5, 10, 15, 30, 60].map((n) => (
+                  <option key={n} value={n}>
+                    {t('settings.minutes', { n })}
+                  </option>
+                ))}
+              </Select>
+            </Row>
+            <Row title={t('settings.api')} text={t('settings.api.text')}>
+              <label className="flex items-center gap-3">
+                <input type="checkbox" checked={s.api} onChange={(e) => save({ api: e.target.checked })} className="size-4 accent-forest" />
+                <span className="font-medium">{t('settings.api.on')}</span>
+              </label>
+              {s.api && (
+                <p className="mt-3 text-sm text-ink-3">
+                  {t('settings.api.address')} <span className="mono selectable text-ink-2">http://127.0.0.1:{state.port}</span>
+                </p>
+              )}
+              {s.api && !state.apiRunning && (
+                <Notice tone="alert" className="mt-3">
+                  {t('settings.api.busy', { port: state.port })}
+                </Notice>
+              )}
+              <h3 className="mt-6 font-sans text-sm font-semibold tracking-normal">{t('settings.requesters')}</h3>
+              {s.requesters.length === 0 ? (
+                <p className="mt-1 text-sm text-ink-3">{t('settings.requesters.none')}</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-paper-3 border-y border-paper-3">
+                  {s.requesters.map((r) => (
+                    <li key={r.id} className="flex items-center justify-between gap-4 py-2.5">
+                      <span className="min-w-0">
+                        <span className="selectable block truncate font-medium" dir="ltr">
+                          {r.name}
+                        </span>
+                        <span className="text-sm text-ink-3">
+                          {t(`settings.requester.${r.kind}`)}, {date(r.allowedAt)}
+                        </span>
+                      </span>
+                      <Button variant="quiet" size="small" onClick={() => void api.forget(r.id).then(reload)}>
+                        {t('settings.remove')}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Pairing />
+            </Row>
+          </>
+        )}
         <Row title={t('settings.directory')} text={t('settings.directory.hint')}>
           <DirectorySetting settings={s} reload={reload} />
         </Row>
-        <Row title={t('settings.backup')} text={t('settings.backup.text')}>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" onClick={backup}>
-              {t('settings.backup.save')}
-            </Button>
-            <Button variant="quiet" onClick={() => setDialog('restore')}>
-              {t('settings.restore')}
-            </Button>
-            {note && (
-              <Status tone="ok" icon={Check}>
-                {note}
-              </Status>
-            )}
-          </div>
-        </Row>
-        <Row title={t('settings.passphrase')}>
-          <Button variant="outline" onClick={() => setDialog('passphrase')}>
-            {t('settings.passphrase.change')}
-          </Button>
-        </Row>
+        {sealing && (
+          <>
+            <Row title={t('settings.backup')} text={t('settings.backup.text')}>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" onClick={backup}>
+                  {t('settings.backup.save')}
+                </Button>
+                <Button variant="quiet" onClick={() => setDialog('restore')}>
+                  {t('settings.restore')}
+                </Button>
+                {note && (
+                  <Status tone="ok" icon={Check}>
+                    {note}
+                  </Status>
+                )}
+              </div>
+            </Row>
+            <Row title={t('settings.passphrase')}>
+              <Button variant="outline" onClick={() => setDialog('passphrase')}>
+                {t('settings.passphrase.change')}
+              </Button>
+            </Row>
+          </>
+        )}
       </div>
+      {closed && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+          <p className="text-ink-2">{t('settings.closed')}</p>
+          <Button variant="outline" onClick={() => void askKeys?.()}>
+            {t('lock.submit')}
+          </Button>
+        </div>
+      )}
+      {!state.exists && <p className="mt-6 text-sm text-ink-3">{t('settings.reading')}</p>}
+      {/* the delay is set with the keys; whoever only reads is told what it does to the file they read */}
+      {!sealing && <p className="mt-2 text-sm text-ink-3">{t('settings.idle', { n: s.lockMinutes })}</p>}
       <p className="mt-6 text-sm text-ink-3">{t('settings.version', { v: state.version })}</p>
       <Restore
         open={dialog === 'restore'}
