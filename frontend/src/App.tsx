@@ -2,7 +2,7 @@ import { FileCheck2, KeyRound, Lock, LockOpen, ScrollText, Settings as Cog, Shie
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 
 import { Rosette, Seal } from '@/design/motifs'
-import { Button, Field, Input, Notice, cx } from '@/design/ui'
+import { Button, Dialog, Field, Input, Notice, cx } from '@/design/ui'
 import type { Key as TextKey } from '@/i18n/en'
 import { api, type Inspection, type Key, type Request, type State } from '@/lib/api'
 import { I18nProvider, useI18n, type Lang } from '@/lib/i18n'
@@ -56,30 +56,81 @@ function Gate({ state, onOpen, waiting, onLater }: { state: State; onOpen: () =>
     if (first && passphrase !== again) return setError('again')
     void run(() => (first ? api.create(passphrase) : api.unlock(passphrase))).then((out) => out !== undefined && onOpen())
   }
+  // A forgotten passphrase has one way out, and the gate is where it is found:
+  // the keystore is set aside, kept whole on the computer, and this gate becomes
+  // the one of the first day. It says where the file went, for the day the
+  // passphrase comes back.
+  const [forgetting, setForgetting] = useState(false)
+  const [aside, setAside] = useState('')
+  const starting = useAct({ gated: false })
+  const startAgain = () =>
+    void starting.run(() => api.setAside()).then((out) => {
+      if (!out) return
+      setAside(out.path)
+      setForgetting(false)
+      setPassphrase('')
+      setAgain('')
+      setError(null)
+      onOpen()
+    })
   return (
-    <form onSubmit={submit} className="grid w-full max-w-sm gap-5">
-      <div>
-        <h1 className="text-[2rem]">{t(first ? 'setup.title' : 'lock.title')}</h1>
-        <p className="mt-2 text-ink-2">{t(first ? 'setup.lead' : 'lock.lead')}</p>
-      </div>
-      {!!waiting && <Notice tone="pending">{t('lock.waiting', { count: waiting })}</Notice>}
-      <Field label={t('lock.passphrase')} hint={first ? t('first.hint', { min: state.minPassphrase }) : undefined}>
-        {(f) => <Input {...f} type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoFocus required autoComplete="off" />}
-      </Field>
-      {first && <Field label={t('first.again')}>{(f) => <Input {...f} type="password" value={again} onChange={(e) => setAgain(e.target.value)} required autoComplete="off" />}</Field>}
-      {first && <p className="text-sm text-ink-3">{t('first.warning')}</p>}
-      {error && <Notice tone="alert">{problem(error, { min: state.minPassphrase })}</Notice>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="large" busy={busy}>
-          {t(first ? 'first.submit' : 'lock.submit')}
-        </Button>
-        {onLater && (
-          <Button size="large" variant="quiet" onClick={onLater}>
-            {t('gate.later')}
-          </Button>
+    <>
+      <form onSubmit={submit} className="grid w-full max-w-sm gap-5">
+        <div>
+          <h1 className="text-[2rem]">{t(first ? 'setup.title' : 'lock.title')}</h1>
+          <p className="mt-2 text-ink-2">{t(first ? 'setup.lead' : 'lock.lead')}</p>
+        </div>
+        {first && aside && (
+          <Notice title={t('forgotten.done')}>
+            <p className="mono selectable text-sm break-all" dir="ltr">
+              {aside}
+            </p>
+            <p className="mt-1.5">{t('forgotten.done.text')}</p>
+          </Notice>
         )}
-      </div>
-    </form>
+        {!!waiting && <Notice tone="pending">{t('lock.waiting', { count: waiting })}</Notice>}
+        <Field label={t('lock.passphrase')} hint={first ? t('first.hint', { min: state.minPassphrase }) : undefined}>
+          {(f) => <Input {...f} type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoFocus required autoComplete="off" />}
+        </Field>
+        {first && <Field label={t('first.again')}>{(f) => <Input {...f} type="password" value={again} onChange={(e) => setAgain(e.target.value)} required autoComplete="off" />}</Field>}
+        {first && <p className="text-sm text-ink-3">{t('first.warning')}</p>}
+        {error && <Notice tone="alert">{problem(error, { min: state.minPassphrase })}</Notice>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" size="large" busy={busy}>
+            {t(first ? 'first.submit' : 'lock.submit')}
+          </Button>
+          {onLater && (
+            <Button size="large" variant="quiet" onClick={onLater}>
+              {t('gate.later')}
+            </Button>
+          )}
+        </div>
+        {!first && (
+          <div>
+            <Button variant="quiet" size="small" className="-ms-3.5" onClick={() => setForgetting(true)}>
+              {t('lock.forgotten')}
+            </Button>
+          </div>
+        )}
+      </form>
+      {/* said before anything is done: what is lost, what is kept, and what comes after */}
+      <Dialog open={forgetting} onClose={() => setForgetting(false)} title={t('forgotten.title')}>
+        <div className="grid gap-4">
+          <p>{t('forgotten.lost')}</p>
+          <p>{t('forgotten.aside')}</p>
+          <p className="text-ink-2">{t('forgotten.next')}</p>
+          {starting.error && <Notice tone="alert">{problem(starting.error)}</Notice>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="quiet" onClick={() => setForgetting(false)} disabled={starting.busy}>
+              {t('action.cancel')}
+            </Button>
+            <Button variant="danger" onClick={startAgain} busy={starting.busy}>
+              {t('forgotten.submit')}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </>
   )
 }
 

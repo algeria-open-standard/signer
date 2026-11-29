@@ -182,6 +182,14 @@ func (h *Handler) Routes() http.Handler {
 		a.Lock()
 		ok(w)
 	})
+	// The way out of a forgotten passphrase: the keystore is set aside, not
+	// destroyed, and the window is as on the first day. It asks for no
+	// passphrase, since there is none to give. The settings and the journal
+	// stay where they are, and answer again to whoever makes the next keystore.
+	mux.HandleFunc("POST /ui/set-aside", func(w http.ResponseWriter, r *http.Request) {
+		path, err := a.Store.SetAside()
+		done(w, map[string]string{"path": path}, err)
+	})
 	mux.HandleFunc("POST /ui/passphrase", func(w http.ResponseWriter, r *http.Request) {
 		var b struct{ Current, Next string }
 		_ = read(r, &b)

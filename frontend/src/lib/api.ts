@@ -274,6 +274,8 @@ export const api = {
   create: (passphrase: string) => call<void>('POST', '/create', { passphrase }),
   unlock: (passphrase: string) => call<void>('POST', '/unlock', { passphrase }),
   lock: () => call<void>('POST', '/lock'),
+  /** The passphrase is forgotten: the keystore is set aside, kept whole at the path given, and the window is as on the first day. */
+  setAside: () => call<{ path: string }>('POST', '/set-aside'),
   changePassphrase: (current: string, next: string) => call<void>('POST', '/passphrase', { current, next }),
   backup: () => call<Saved>('POST', '/backup'),
   restore: (backup: string, passphrase: string) => call<{ added: number }>('POST', '/restore', { backup, passphrase }),

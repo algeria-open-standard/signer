@@ -121,7 +121,19 @@ One file, `keystore.json`, in the configuration directory of the user
   closes.
 - The public halves, the names and the holders are in clear: they are public.
 - A backup is the same encrypted content; restoring it asks for the passphrase
-  it was made under. **A forgotten passphrase cannot be recovered.**
+  it was made under. It serves the day the computer is lost or fails, not the
+  day the passphrase is forgotten.
+- **A forgotten passphrase cannot be recovered**, by anyone. The way out is
+  "Passphrase forgotten?", where the passphrase is asked for: the keystore is
+  set aside, not erased (`keystore.forgotten-<date>.json`, in the same
+  directory), and a new one is made under a new passphrase. The settings and
+  the journal stay. What the earlier keys sealed is verified as before; a new
+  key is created and deposited in the directory, and the earlier one is marked
+  there as replaced, which the directory lets its holder do without the key
+  (the account and its second factor are what it asks). Replaced, not revoked:
+  revoking is for a key someone else may hold, and stops the seals whose date
+  no directory witnessed from being believed. If the passphrase is found
+  again, the file set aside is restored like a backup.
 
 What this does not protect against: software already running as the same user
 while the keystore is unlocked. A hardware key or the keystore of the system

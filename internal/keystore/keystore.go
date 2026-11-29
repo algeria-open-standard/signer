@@ -19,6 +19,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -265,6 +266,49 @@ func (s *Store) Lock() {
 	defer s.mu.Unlock()
 	wipe(s.master)
 	s.master = nil
+}
+
+// SetAside puts the keystore away beside itself, under a name that says when,
+// and leaves the store as on the first day. It is what is left to do when the
+// passphrase is forgotten, so it asks for none.
+//
+// Nothing is destroyed: the file set aside is a backup like any other, and
+// Restore brings its keys back if the passphrase it was made under is found
+// again. It gives the path of that file.
+func (s *Store) SetAside() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.doc == nil {
+		return "", ErrNone
+	}
+	stem := filepath.Join(filepath.Dir(s.path), "keystore.forgotten-"+time.Now().UTC().Format("20060102T150405Z"))
+	aside := stem + ".json"
+	// a file set aside earlier is never written over
+	for n := 2; ; n++ {
+		_, err := os.Lstat(aside)
+		if errors.Is(err, os.ErrNotExist) {
+			break
+		}
+		if err != nil {
+			return "", err
+		}
+		aside = stem + "-" + strconv.Itoa(n) + ".json"
+	}
+	err := os.Rename(s.path, aside)
+	if errors.Is(err, os.ErrNotExist) {
+		// the file was taken from the disk while the application ran: what is
+		// in memory is then the only copy of the keys, and it is the one kept
+		var data []byte
+		if data, err = json.MarshalIndent(s.doc, "", "  "); err == nil {
+			err = os.WriteFile(aside, append(data, '\n'), 0o600)
+		}
+	}
+	if err != nil {
+		return "", err
+	}
+	wipe(s.master)
+	s.doc, s.master = nil, nil
+	return aside, nil
 }
 
 // ChangePassphrase re-encrypts every key under a new passphrase.

@@ -139,6 +139,79 @@ func TestAReplacedKeySealsNothingMore(t *testing.T) {
 	}
 }
 
+func TestAForgottenPassphraseSetsTheKeystoreAside(t *testing.T) {
+	none, _ := Open(t.TempDir())
+	if _, err := none.SetAside(); !errors.Is(err, ErrNone) {
+		t.Fatalf("a keystore that was never made was set aside: %v", err)
+	}
+	s, dir := made(t)
+	key, _ := s.Generate("Seal", holder)
+	s.Lock()
+	// no passphrase is asked: it is the one thing the person no longer has
+	first, err := s.SetAside()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Exists() || s.Unlocked() || len(s.Keys()) != 0 {
+		t.Fatal("the store is not as on the first day")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "keystore.json")); !os.IsNotExist(err) {
+		t.Fatalf("the keystore is still in place: %v", err)
+	}
+	if again, _ := Open(dir); again.Exists() {
+		t.Fatal("the file set aside is read as the keystore at the next start")
+	}
+	// a new keystore is made in its place, and set aside in turn: the first file is not written over
+	if err := s.Create("another passphrase, also forgotten"); err != nil {
+		t.Fatal(err)
+	}
+	second, err := s.SetAside()
+	if err != nil || second == first {
+		t.Fatalf("set aside twice: %q then %q, %v", first, second, err)
+	}
+	kept, err := os.ReadFile(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the passphrase comes back: the file set aside is restored like a backup
+	if err := s.Create("the passphrase of the new keystore"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Restore(kept, "not the passphrase"); !errors.Is(err, ErrPassphrase) {
+		t.Fatalf("the file set aside opened under a wrong passphrase: %v", err)
+	}
+	if added, err := s.Restore(kept, pass); err != nil || added != 1 {
+		t.Fatalf("restore of the file set aside: %d %v", added, err)
+	}
+	if err := s.Use(key.KID, false, func([]byte) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAKeystoreTakenFromTheDiskIsStillSetAside(t *testing.T) {
+	s, dir := made(t)
+	key, _ := s.Generate("Seal", holder)
+	if err := os.Remove(filepath.Join(dir, "keystore.json")); err != nil {
+		t.Fatal(err)
+	}
+	aside, err := s.SetAside()
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept, err := os.ReadFile(aside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, _ := Open(t.TempDir())
+	_ = other.Create("the passphrase of the other one")
+	if added, err := other.Restore(kept, pass); err != nil || added != 1 {
+		t.Fatalf("restore of what was in memory: %d %v", added, err)
+	}
+	if _, found := other.Key(key.KID); !found {
+		t.Fatal("the key did not come back")
+	}
+}
+
 func TestBackupRestoreAndANewPassphrase(t *testing.T) {
 	s, _ := made(t)
 	one, _ := s.Generate("One", holder)

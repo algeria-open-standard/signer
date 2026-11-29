@@ -110,6 +110,51 @@ func TestWithoutAKeystoreNothingOfTheKeysAnswers(t *testing.T) {
 	}
 }
 
+func TestAForgottenPassphraseStartsAgain(t *testing.T) {
+	w := open(t)
+	if got, out := w.call("POST", "/ui/set-aside", nil); got != http.StatusConflict || out["error"] != "none" {
+		t.Fatalf("setting aside a keystore that was never made: %d %v", got, out)
+	}
+	w.want(200, "POST", "/ui/create", map[string]any{"passphrase": passphrase})
+	key := w.want(200, "POST", "/ui/keys", map[string]any{"name": "Seal", "holder": map[string]any{"name": "SARL Atlas Conseil"}})
+	backup := w.want(200, "POST", "/ui/backup", nil)["content"].(string)
+	before := w.app.Settings()
+	w.want(200, "POST", "/ui/lock", nil)
+
+	// locked, and the passphrase is gone: the keystore is set aside without it
+	aside := w.want(200, "POST", "/ui/set-aside", nil)["path"].(string)
+	kept, err := os.ReadFile(aside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Dir(aside) != w.data || string(kept) != backup {
+		t.Fatalf("the keystore was not kept whole beside where it was: %s", aside)
+	}
+	state := w.want(200, "GET", "/ui/state", nil)
+	if state["exists"] != false || state["unlocked"] != false {
+		t.Fatalf("the window is not as on the first day: %v", state)
+	}
+	if after := w.app.Settings(); after.LockMinutes != before.LockMinutes || after.API != before.API || after.Directory != before.Directory {
+		t.Fatalf("setting the keystore aside changed the settings: %+v", after)
+	}
+	// the old passphrase opens nothing here, and the keys set aside seal nothing
+	if got, _ := w.call("POST", "/ui/unlock", map[string]any{"passphrase": passphrase}); got == 200 {
+		t.Fatal("a keystore that was set aside was unlocked")
+	}
+
+	// a new keystore, under a new passphrase; the earlier keys come back the day theirs is found
+	w.want(200, "POST", "/ui/create", map[string]any{"passphrase": "another sentence of the same test"})
+	if got, out := w.call("POST", "/ui/restore", map[string]any{"backup": string(kept), "passphrase": "another sentence of the same test"}); got != http.StatusForbidden {
+		t.Fatalf("the file set aside opened under the new passphrase: %d %v", got, out)
+	}
+	if out := w.want(200, "POST", "/ui/restore", map[string]any{"backup": string(kept), "passphrase": passphrase}); out["added"] != float64(1) {
+		t.Fatalf("the keys set aside did not come back: %v", out)
+	}
+	if _, found := w.app.Store.Key(key["kid"].(string)); !found {
+		t.Fatal("the key set aside is not in the new keystore")
+	}
+}
+
 func TestALockedKeystoreReadsAndChangesNothing(t *testing.T) {
 	w := open(t)
 	w.want(200, "POST", "/ui/create", map[string]any{"passphrase": passphrase})
