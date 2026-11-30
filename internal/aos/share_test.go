@@ -20,7 +20,7 @@ func entriesOf(t *testing.T, data []byte) []Entry {
 }
 
 func TestTheCopyOfTheLastThreeMonthsIsTheExampleToTheByte(t *testing.T) {
-	whole := read(t, "amine-benali-2032-by-month.hr")
+	whole := read(t, "nadir-oukaci-2032-by-month.hr")
 	drop, err := KeepMonths(whole, []string{"2032-04", "2032-05", "2032-06"})
 	if err != nil {
 		t.Fatal(err)
@@ -30,7 +30,7 @@ func TestTheCopyOfTheLastThreeMonthsIsTheExampleToTheByte(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, want := entriesOf(t, copied), entriesOf(t, read(t, "amine-benali-2032-by-month-last-three.hr"))
+	got, want := entriesOf(t, copied), entriesOf(t, read(t, "nadir-oukaci-2032-by-month-last-three.hr"))
 	if len(got) != len(want) {
 		t.Fatalf("the copy has %d entries, the example %d", len(got), len(want))
 	}
@@ -58,13 +58,13 @@ func TestTheCopyOfTheLastThreeMonthsIsTheExampleToTheByte(t *testing.T) {
 		}
 	}
 	// and the original was not touched
-	if !bytes.Equal(whole, read(t, "amine-benali-2032-by-month.hr")) {
+	if !bytes.Equal(whole, read(t, "nadir-oukaci-2032-by-month.hr")) {
 		t.Fatal("the file that was opened changed")
 	}
 }
 
 func TestWhatACopyShows(t *testing.T) {
-	content := DescribeHR(read(t, "amine-benali-2032-by-month-last-three.hr"))
+	content := DescribeHR(read(t, "nadir-oukaci-2032-by-month-last-three.hr"))
 	if content == nil || len(content.Segments) != 1 {
 		t.Fatalf("the copy was not read: %+v", content)
 	}
@@ -109,7 +109,7 @@ func TestWhatACopyShows(t *testing.T) {
 
 func TestAPartByYearCannotBeCut(t *testing.T) {
 	// the payslips of 2026 are one part: May and June together
-	data := read(t, "amine-benali-2026.hr")
+	data := read(t, "nadir-oukaci-2026.hr")
 	_, err := KeepMonths(data, []string{"2026-06"})
 	var byYear *ByYearError
 	if !errors.As(err, &byYear) || byYear.Path != "parts/payroll/2026.json" || len(byYear.Months) != 2 {
@@ -128,7 +128,7 @@ func TestAPartByYearCannotBeCut(t *testing.T) {
 }
 
 func TestAHeaderOrItsSealsAreNeverWithheld(t *testing.T) {
-	data := read(t, "amine-benali-2032-by-month.hr")
+	data := read(t, "nadir-oukaci-2032-by-month.hr")
 	for _, path := range []string{"segment.json", "seals.json"} {
 		if _, err := Withhold(data, []Drop{{Sequence: 1, Path: path}}); err == nil {
 			t.Fatalf("%s was withheld", path)
@@ -137,7 +137,7 @@ func TestAHeaderOrItsSealsAreNeverWithheld(t *testing.T) {
 }
 
 func TestACopyIsJudgedAsTheWholeFile(t *testing.T) {
-	whole := read(t, "amine-benali-2032-by-month.hr")
+	whole := read(t, "nadir-oukaci-2032-by-month.hr")
 	drop, _ := KeepMonths(whole, []string{"2032-06"})
 	copied, err := Withhold(whole, append(drop, Drop{Sequence: 1, Path: "parts/documents.json"}, Drop{Sequence: 1, Path: "files/salary-statement.pdf"}))
 	if err != nil {

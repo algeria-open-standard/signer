@@ -23,7 +23,7 @@ func TestAFileLeftAloneIsClosedWhateverTheKeys(t *testing.T) {
 	}
 	read := func() string {
 		t.Helper()
-		in, err := app.Open("file.hr", vector(t, "amine-benali-2026.hr"))
+		in, err := app.Open("file.hr", vector(t, "nadir-oukaci-2026.hr"))
 		if err != nil {
 			t.Fatal(err)
 		}

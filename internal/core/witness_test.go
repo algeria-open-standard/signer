@@ -173,7 +173,7 @@ func with(t *testing.T, app *App, d *standIn) {
 
 func sealExample(t *testing.T, app *App, key keystore.Key) *Inspection {
 	t.Helper()
-	in, err := app.Open("amine-benali-2026-unsealed.hr", vector(t, "amine-benali-2026-unsealed.hr"))
+	in, err := app.Open("nadir-oukaci-2026-unsealed.hr", vector(t, "nadir-oukaci-2026-unsealed.hr"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestASealIsWitnessedAtOnceWhenTheDirectoryAnswers(t *testing.T) {
 	}
 	// the receipt is in the log of the directory, at the entry it names
 	_, seals, _ := aos.SealsOf(mustBytes(t, app, sealed.ID), 0)
-	if seals[0].Fingerprint != "sha-256:f805d629d9ab45fa9fe39fabf3d7ad8a4c31c352580888bf9e87b0c0dd4900bf" {
+	if seals[0].Fingerprint != "sha-256:da574f8363812ecf70b4efc57f723c7649cf27b18e1caae39316a44a21afb6e5" {
 		t.Fatalf("fingerprint %s", seals[0].Fingerprint)
 	}
 	journal := app.Journal()
@@ -249,14 +249,14 @@ func TestNothingButTheSignedFingerprintIsSent(t *testing.T) {
 	if got, want := string(head), `{"alg":"EdDSA","typ":"aos-witness-request+jws","kid":"`+key.KID+`"}`; got != want {
 		t.Fatalf("header %s", got)
 	}
-	if got, want := string(payload), `{"fingerprint":"sha-256:f805d629d9ab45fa9fe39fabf3d7ad8a4c31c352580888bf9e87b0c0dd4900bf","directory":"`+d.name()+`"}`; got != want {
+	if got, want := string(payload), `{"fingerprint":"sha-256:da574f8363812ecf70b4efc57f723c7649cf27b18e1caae39316a44a21afb6e5","directory":"`+d.name()+`"}`; got != want {
 		t.Fatalf("payload %s", got)
 	}
 	if signature, _ := b64.DecodeString(parts[2]); len(signature) != ed25519.SignatureSize {
 		t.Fatalf("signature of %d bytes", len(signature))
 	}
 	// nothing of the file, of the person or of the company, in the body or beside it
-	for _, secret := range []string{"Amine", "Benali", "Atlas", "000016000000001", "segment", "parts/", "amine-benali"} {
+	for _, secret := range []string{"Nadir", "Oukaci", "Atlas", "000016000000001", "segment", "parts/", "nadir-oukaci"} {
 		if strings.Contains(body, secret) || strings.Contains(string(head), secret) || strings.Contains(string(payload), secret) {
 			t.Errorf("the request carries %q", secret)
 		}
@@ -356,7 +356,7 @@ func TestASealIsWitnessedLater(t *testing.T) {
 	// the key is deposited; the file is opened again later, as a person would, and witnessed
 	d.publish(key, nil)
 	d.at = "2027-03-05T08:00:00Z"
-	opened, _ := app.Open("amine-benali-2026.hr", mustBytes(t, app, sealed.ID))
+	opened, _ := app.Open("nadir-oukaci-2026.hr", mustBytes(t, app, sealed.ID))
 	if !opened.CanWitness || opened.Witness != nil || timeOf(opened).Status != "declared" {
 		t.Fatalf("the sealed file, opened again: %+v", opened)
 	}
@@ -388,7 +388,7 @@ func TestASealIsWitnessedLater(t *testing.T) {
 		t.Fatalf("witnessed twice: %v", err)
 	}
 	// a seal of someone else is not one this computer can have witnessed
-	foreign, _ := app.Open("x.hr", vector(t, "amine-benali-2031-revoked-key.hr"))
+	foreign, _ := app.Open("x.hr", vector(t, "nadir-oukaci-2031-revoked-key.hr"))
 	if foreign.CanWitness {
 		t.Fatal("a seal made with a key that is not here was offered for witnessing")
 	}
@@ -404,7 +404,7 @@ func TestASealSetElsewhereIsWitnessedFromHere(t *testing.T) {
 	d := newStandIn(t, "aos-test-directory")
 	d.publish(key, nil)
 	with(t, app, d)
-	in, _ := app.Open("amine-benali-2026.hr", vector(t, "amine-benali-2026.hr"))
+	in, _ := app.Open("nadir-oukaci-2026.hr", vector(t, "nadir-oukaci-2026.hr"))
 	if !in.CanWitness {
 		t.Fatalf("the example sealed with the key of the store: %+v", in)
 	}
@@ -416,7 +416,7 @@ func TestASealSetElsewhereIsWitnessedFromHere(t *testing.T) {
 		t.Fatalf("journal: %+v", journal)
 	}
 	// the store locked: a request cannot be signed, and the file is left as it was
-	in, _ = app.Open("amine-benali-2028.hr", vector(t, "amine-benali-2028.hr"))
+	in, _ = app.Open("nadir-oukaci-2028.hr", vector(t, "nadir-oukaci-2028.hr"))
 	app.Store.Lock()
 	if _, err := app.WitnessFile(in.ID); err != keystore.ErrLocked {
 		t.Fatalf("locked: %v", err)
@@ -431,7 +431,7 @@ func TestTheDirectoryIsBelievedOnlyUnderTheKeyThatWasConfirmed(t *testing.T) {
 	d.publish(numidia, nil)
 
 	// no directory: nothing is asked
-	in, _ := app.Open("x.hr", vector(t, "amine-benali-2028.hr"))
+	in, _ := app.Open("x.hr", vector(t, "nadir-oukaci-2028.hr"))
 	if in.Directory != "none" || len(d.asked) != 0 || in.Report.Origin != "unknown" {
 		t.Fatalf("no directory set: %s %v", in.Directory, d.asked)
 	}
@@ -450,7 +450,7 @@ func TestTheDirectoryIsBelievedOnlyUnderTheKeyThatWasConfirmed(t *testing.T) {
 	}
 	// the key of Atlas is this computer's own; only the other one is asked, by its identifier, and the origin becomes known
 	d.asked = nil
-	in, _ = app.Open("x.hr", vector(t, "amine-benali-2028.hr"))
+	in, _ = app.Open("x.hr", vector(t, "nadir-oukaci-2028.hr"))
 	if in.Directory != "asked" || len(d.asked) != 1 || d.asked[0] != "/keys/"+numidia.KID+".json" || in.Report.Origin != "known" || in.Report.Segments[1].Seals[0].Origin.Level != "T3" {
 		t.Fatalf("directory set: %s %v %+v", in.Directory, d.asked, in.Report)
 	}
@@ -468,7 +468,7 @@ func TestTheDirectoryIsBelievedOnlyUnderTheKeyThatWasConfirmed(t *testing.T) {
 	d.jwk, _ = aos.PublicOfSeed(other)
 	d.kid, _ = aos.KeyID(d.jwk)
 	d.mu.Unlock()
-	if in, _ = app.Open("x.hr", vector(t, "amine-benali-2028.hr")); in.Directory != "changed" || in.Report.Origin != "unknown" {
+	if in, _ = app.Open("x.hr", vector(t, "nadir-oukaci-2028.hr")); in.Directory != "changed" || in.Report.Origin != "unknown" {
 		t.Fatalf("the directory changed its key: %s %s", in.Directory, in.Report.Origin)
 	}
 	if state, kid := app.CheckDirectory(); state != "changed" || kid != d.kid {
@@ -480,7 +480,7 @@ func TestTheDirectoryIsBelievedOnlyUnderTheKeyThatWasConfirmed(t *testing.T) {
 	if s.DirectoryKey != d.kid || len(s.Directories) != 2 || s.Directories[0].KID != d.kid || s.Directories[1].KID != first {
 		t.Fatalf("after confirming the new key: %+v", s)
 	}
-	if in, _ = app.Open("x.hr", vector(t, "amine-benali-2028.hr")); in.Directory != "asked" || in.Report.Origin != "known" {
+	if in, _ = app.Open("x.hr", vector(t, "nadir-oukaci-2028.hr")); in.Directory != "asked" || in.Report.Origin != "known" {
 		t.Fatalf("with the new key: %s %s", in.Directory, in.Report.Origin)
 	}
 	// the key in use is not forgotten while the directory is set; an earlier one is
@@ -491,7 +491,7 @@ func TestTheDirectoryIsBelievedOnlyUnderTheKeyThatWasConfirmed(t *testing.T) {
 	}
 	// down: said as such, and nothing is believed meanwhile
 	d.srv.Close()
-	if in, _ = app.Open("x.hr", vector(t, "amine-benali-2028.hr")); in.Directory != "unreachable" || in.Report.Origin != "unknown" {
+	if in, _ = app.Open("x.hr", vector(t, "nadir-oukaci-2028.hr")); in.Directory != "unreachable" || in.Report.Origin != "unknown" {
 		t.Fatalf("directory down: %s", in.Directory)
 	}
 	if state, _ := app.CheckDirectory(); state != "unreachable" {
@@ -500,7 +500,7 @@ func TestTheDirectoryIsBelievedOnlyUnderTheKeyThatWasConfirmed(t *testing.T) {
 	if err := app.ClearDirectory(); err != nil {
 		t.Fatal(err)
 	}
-	if in, _ = app.Open("x.hr", vector(t, "amine-benali-2028.hr")); in.Directory != "none" {
+	if in, _ = app.Open("x.hr", vector(t, "nadir-oukaci-2028.hr")); in.Directory != "none" {
 		t.Fatalf("directory unset: %s", in.Directory)
 	}
 }
@@ -552,11 +552,11 @@ func TestTheWitnessedExamplesInTheWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.Lookup = func(string, aos.Directory, string) (*aos.TrustKey, error) { return nil, nil }
-	in, _ := app.Open("x.hr", vector(t, "amine-benali-2026-witnessed.hr"))
+	in, _ := app.Open("x.hr", vector(t, "nadir-oukaci-2026-witnessed.hr"))
 	if when := timeOf(in); when.Status != "proven" || when.At != "2026-06-30T15:00:07Z" || when.By.Name != "directory.example" || in.CanWitness {
 		t.Fatalf("the witnessed example: %+v", when)
 	}
-	in, _ = app.Open("x.hr", vector(t, "amine-benali-2026-witness-of-another-seal.hr"))
+	in, _ = app.Open("x.hr", vector(t, "nadir-oukaci-2026-witness-of-another-seal.hr"))
 	if in.Report.Valid || in.Report.Integrity != "broken" || !strings.Contains(findingCodes(in.Report), "witness-invalid") {
 		t.Fatalf("the receipt of another seal: %+v", in.Report)
 	}
@@ -569,11 +569,11 @@ func TestTheWitnessedExamplesInTheWindow(t *testing.T) {
 		k := hoggar
 		return &k, nil
 	}
-	in, _ = app.Open("x.hr", vector(t, "amine-benali-2031-revoked-key-witnessed.hr"))
+	in, _ = app.Open("x.hr", vector(t, "nadir-oukaci-2031-revoked-key-witnessed.hr"))
 	if !in.Report.Valid || in.Report.Origin != "known" || findingCodes(in.Report) != "origin-note" {
 		t.Fatalf("revoked key, witnessed before: %+v", in.Report)
 	}
-	in, _ = app.Open("x.hr", vector(t, "amine-benali-2031-revoked-key.hr"))
+	in, _ = app.Open("x.hr", vector(t, "nadir-oukaci-2031-revoked-key.hr"))
 	if in.Report.Valid || in.Report.Origin != "refused" || findingCodes(in.Report) != "origin-revoked" {
 		t.Fatalf("revoked key, no receipt: %+v", in.Report)
 	}

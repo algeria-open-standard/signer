@@ -42,11 +42,11 @@ func start(t *testing.T) (*App, keystore.Key) {
 
 func TestAFileIsShownThenSealedThenReadAgain(t *testing.T) {
 	app, key := start(t)
-	in, err := app.Open("amine-benali-2026-unsealed.hr", vector(t, "amine-benali-2026-unsealed.hr"))
+	in, err := app.Open("nadir-oukaci-2026-unsealed.hr", vector(t, "nadir-oukaci-2026-unsealed.hr"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !in.CanSeal || in.Person != "Amine Benali" || in.Issuer.Name != "SARL Atlas Conseil" || in.Report.Sealed != "none" || in.Directory != "none" {
+	if !in.CanSeal || in.Person != "Nadir Oukaci" || in.Issuer.Name != "SARL Atlas Conseil" || in.Report.Sealed != "none" || in.Directory != "none" {
 		t.Fatalf("the unsealed example: %+v", in)
 	}
 	if len(in.Keys) != 1 || in.Keys[0].Fit != "same" {
@@ -57,7 +57,7 @@ func TestAFileIsShownThenSealedThenReadAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	// its own key is known to this computer: the origin is known, at the level of a key held directly
-	if sealed.Name != "amine-benali-2026.hr" || !sealed.Sealed || sealed.CanSeal || sealed.WhyNot != "sealed" || sealed.Report.Sealed != "all" || sealed.Report.Integrity != "intact" || sealed.Report.Origin != "known" {
+	if sealed.Name != "nadir-oukaci-2026.hr" || !sealed.Sealed || sealed.CanSeal || sealed.WhyNot != "sealed" || sealed.Report.Sealed != "all" || sealed.Report.Integrity != "intact" || sealed.Report.Origin != "known" {
 		t.Fatalf("the sealed file: %+v %+v", sealed, sealed.Report)
 	}
 	if _, err := app.Seal(sealed.ID, key.KID, ""); !errors.Is(err, ErrCannotSeal) {
@@ -78,7 +78,7 @@ func TestAKeyOfAnotherCompanyIsSaidToBe(t *testing.T) {
 	app, _ := start(t)
 	other, _ := app.Store.Generate("Numidia", aos.Party{Name: "EURL Numidia Tech", Identifiers: []aos.Identifier{{Scheme: "dz:nif", Value: "000031000000002"}}})
 	bare, _ := app.Store.Generate("No identifier", aos.Party{Name: "?"})
-	in, _ := app.Open("x.hr", vector(t, "amine-benali-2026-unsealed.hr"))
+	in, _ := app.Open("x.hr", vector(t, "nadir-oukaci-2026-unsealed.hr"))
 	fits := map[string]string{}
 	for _, k := range in.Keys {
 		fits[k.KID] = k.Fit
@@ -162,7 +162,7 @@ func TestARequestIsNotWithdrawnWhileItsAnswerIsCarriedOut(t *testing.T) {
 
 func TestWhatCannotBeSealedIsSaid(t *testing.T) {
 	app, key := start(t)
-	for name, why := range map[string]string{"amine-benali-2026.hr": "sealed", "amine-benali-2030-seal-removed.hr": "invalid", "amine-benali-2030-mixed.hr": "sealed"} {
+	for name, why := range map[string]string{"nadir-oukaci-2026.hr": "sealed", "nadir-oukaci-2030-seal-removed.hr": "invalid", "nadir-oukaci-2030-mixed.hr": "sealed"} {
 		in, err := app.Open(name, vector(t, name))
 		if err != nil || in.CanSeal || in.WhyNot != why {
 			t.Fatalf("%s: %v %+v", name, err, in)
@@ -227,7 +227,7 @@ func TestAProofForTheDirectory(t *testing.T) {
 
 func TestTheStoreLocksWhenNobodyIsThere(t *testing.T) {
 	app, _ := start(t)
-	in, _ := app.Open("x.hr", vector(t, "amine-benali-2026-unsealed.hr"))
+	in, _ := app.Open("x.hr", vector(t, "nadir-oukaci-2026-unsealed.hr"))
 	app.Tick()
 	if !app.Store.Unlocked() {
 		t.Fatal("locked while the person is there")
@@ -250,8 +250,8 @@ func TestACopyToShareNeedsNoKeyAndLeavesTheFileAsItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	whole := vector(t, "amine-benali-2032-by-month.hr")
-	in, err := app.Open("amine-benali.hr", whole)
+	whole := vector(t, "nadir-oukaci-2032-by-month.hr")
+	in, err := app.Open("nadir-oukaci.hr", whole)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +266,7 @@ func TestACopyToShareNeedsNoKeyAndLeavesTheFileAsItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if copied.Name != "amine-benali-copy.hr" || !copied.Copy || copied.ID == in.ID || !copied.Report.Valid || copied.Report.Sealed != "all" || copied.Report.Integrity != "intact" {
+	if copied.Name != "nadir-oukaci-copy.hr" || !copied.Copy || copied.ID == in.ID || !copied.Report.Valid || copied.Report.Sealed != "all" || copied.Report.Integrity != "intact" {
 		t.Fatalf("the copy, read again: %+v", copied)
 	}
 	if len(copied.HR.Segments[0].Payslips) != 3 {

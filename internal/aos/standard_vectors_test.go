@@ -212,7 +212,7 @@ func TestACodeTheVocabularyDoesNotHold(t *testing.T) {
 	}
 	file := func(version string) []byte {
 		data, err := Append(nil, Draft{Format: HR, Issuer: issuer, CreatedAt: parseTime("2027-02-01T09:00:00Z"), Parts: []Part{
-			{Path: "parts/identity.json", Type: PartIdentity, MediaType: "application/json", Data: []byte(`{"type":"hr.identity","version":"0.2","person":{"familyName":"Benali","givenNames":"Amine","birthDate":"1994-05-17"}}`)},
+			{Path: "parts/identity.json", Type: PartIdentity, MediaType: "application/json", Data: []byte(`{"type":"hr.identity","version":"0.2","person":{"familyName":"Oukaci","givenNames":"Nadir","birthDate":"1994-05-17"}}`)},
 			{Path: "parts/employment.json", Type: PartEmployment, MediaType: "application/json", Data: []byte(`{"type":"hr.employment","version":"0.2"}`)},
 			{Path: "parts/payroll/2027.json", Type: PartPayroll, MediaType: "application/json", Data: []byte(payroll)},
 			{Path: "parts/documents.json", Type: PartDocuments, MediaType: "application/json", Data: []byte(documents(version))},
@@ -251,7 +251,7 @@ func TestThePayslipsOfAPartAreOfItsYearAndItsMonth(t *testing.T) {
 	issuer := Party{Name: "SARL Gamma", Country: "DZ", Identifiers: []Identifier{{Scheme: "dz:nif", Value: "000016000000009"}}}
 	file := func(payroll string) []byte {
 		data, err := Append(nil, Draft{Format: HR, Issuer: issuer, CreatedAt: parseTime("2032-07-05T09:00:00Z"), Parts: []Part{
-			{Path: "parts/identity.json", Type: PartIdentity, MediaType: "application/json", Data: []byte(`{"type":"hr.identity","version":"0.2","person":{"familyName":"Benali","givenNames":"Amine","birthDate":"1994-05-17"}}`)},
+			{Path: "parts/identity.json", Type: PartIdentity, MediaType: "application/json", Data: []byte(`{"type":"hr.identity","version":"0.2","person":{"familyName":"Oukaci","givenNames":"Nadir","birthDate":"1994-05-17"}}`)},
 			{Path: "parts/employment.json", Type: PartEmployment, MediaType: "application/json", Data: []byte(`{"type":"hr.employment","version":"0.2"}`)},
 			{Path: "parts/payroll/part.json", Type: PartPayroll, MediaType: "application/json", Data: []byte(payroll)},
 		}})

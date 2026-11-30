@@ -87,7 +87,7 @@ func TestTheApprovedAnswerSaysWhetherTheSealWasWitnessed(t *testing.T) {
 	if when := r.Segments[0].Seals[0].Time; !r.Valid || when.Status != "proven" || when.At != "2027-03-01T09:30:00Z" || when.Log.Seq != 12 {
 		t.Fatalf("the file: %+v", r.Segments[0].Seals[0].Time)
 	}
-	if len(sent) != 1 || strings.ContainsAny(sent[0], " {}\n") || bytes.Contains([]byte(sent[0]), []byte("Amine")) {
+	if len(sent) != 1 || strings.ContainsAny(sent[0], " {}\n") || bytes.Contains([]byte(sent[0]), []byte("Nadir")) {
 		t.Fatalf("what was sent to the directory: %q", sent)
 	}
 

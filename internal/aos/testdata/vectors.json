@@ -5,7 +5,7 @@
   "how": "For each file: verify it with the trust store named here and apply the rules of the format (formats/hr/README.md). A conforming reader gives these answers, these states of the segments and these findings, by code, level and segment; the wording of a finding is its own. A seal whose time is \"proven\" gives the moment a directory witnessed.",
   "vectors": [
     {
-      "file": "amine-benali-2026.hr",
+      "file": "nadir-oukaci-2026.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -27,38 +27,7 @@
       }
     },
     {
-      "file": "amine-benali-2028.hr",
-      "expect": {
-        "valid": true,
-        "sealed": "all",
-        "integrity": "intact",
-        "chain": "complete",
-        "origin": "known",
-        "segments": [
-          {
-            "sequence": 1,
-            "sealing": "sealed",
-            "seals": [
-              {
-                "time": "declared"
-              }
-            ]
-          },
-          {
-            "sequence": 2,
-            "sealing": "sealed",
-            "seals": [
-              {
-                "time": "declared"
-              }
-            ]
-          }
-        ],
-        "findings": []
-      }
-    },
-    {
-      "file": "amine-benali-2028-without-payroll.hr",
+      "file": "nadir-oukaci-2028.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -89,7 +58,38 @@
       }
     },
     {
-      "file": "amine-benali-2030.hr",
+      "file": "nadir-oukaci-2028-without-payroll.hr",
+      "expect": {
+        "valid": true,
+        "sealed": "all",
+        "integrity": "intact",
+        "chain": "complete",
+        "origin": "known",
+        "segments": [
+          {
+            "sequence": 1,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          },
+          {
+            "sequence": 2,
+            "sealing": "sealed",
+            "seals": [
+              {
+                "time": "declared"
+              }
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "file": "nadir-oukaci-2030.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -129,7 +129,7 @@
       }
     },
     {
-      "file": "amine-benali-2026-unsealed.hr",
+      "file": "nadir-oukaci-2026-unsealed.hr",
       "expect": {
         "valid": true,
         "sealed": "none",
@@ -153,7 +153,7 @@
       }
     },
     {
-      "file": "amine-benali-2030-mixed.hr",
+      "file": "nadir-oukaci-2030-mixed.hr",
       "expect": {
         "valid": true,
         "sealed": "some",
@@ -195,7 +195,7 @@
       }
     },
     {
-      "file": "amine-benali-2030-sealed-late.hr",
+      "file": "nadir-oukaci-2030-sealed-late.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -241,7 +241,7 @@
       }
     },
     {
-      "file": "amine-benali-2030-seal-removed.hr",
+      "file": "nadir-oukaci-2030-seal-removed.hr",
       "expect": {
         "valid": false,
         "sealed": "some",
@@ -288,7 +288,7 @@
       }
     },
     {
-      "file": "amine-benali-2026-witnessed.hr",
+      "file": "nadir-oukaci-2026-witnessed.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -311,7 +311,7 @@
       }
     },
     {
-      "file": "amine-benali-2031-revoked-key-witnessed.hr",
+      "file": "nadir-oukaci-2031-revoked-key-witnessed.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -340,7 +340,7 @@
       }
     },
     {
-      "file": "amine-benali-2031-revoked-key.hr",
+      "file": "nadir-oukaci-2031-revoked-key.hr",
       "expect": {
         "valid": false,
         "sealed": "all",
@@ -368,7 +368,7 @@
       }
     },
     {
-      "file": "amine-benali-2026-witness-of-another-seal.hr",
+      "file": "nadir-oukaci-2026-witness-of-another-seal.hr",
       "expect": {
         "valid": false,
         "sealed": "all",
@@ -396,7 +396,7 @@
       }
     },
     {
-      "file": "amine-benali-2026-witness-unknown-directory.hr",
+      "file": "nadir-oukaci-2026-witness-unknown-directory.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -424,7 +424,7 @@
       }
     },
     {
-      "file": "amine-benali-2026-parts-0.2.hr",
+      "file": "nadir-oukaci-2026-parts-0.2.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -446,7 +446,7 @@
       }
     },
     {
-      "file": "amine-benali-2028-parts-0.1-and-0.2.hr",
+      "file": "nadir-oukaci-2028-parts-0.1-and-0.2.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -477,7 +477,7 @@
       }
     },
     {
-      "file": "amine-benali-2028-parts-0.1-and-0.2-another-person.hr",
+      "file": "nadir-oukaci-2028-parts-0.1-and-0.2-another-person.hr",
       "expect": {
         "valid": false,
         "sealed": "all",
@@ -514,7 +514,7 @@
       }
     },
     {
-      "file": "amine-benali-2032-by-month.hr",
+      "file": "nadir-oukaci-2032-by-month.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -537,7 +537,7 @@
       }
     },
     {
-      "file": "amine-benali-2032-by-month-last-three.hr",
+      "file": "nadir-oukaci-2032-by-month-last-three.hr",
       "expect": {
         "valid": true,
         "sealed": "all",
@@ -560,7 +560,7 @@
       }
     },
     {
-      "file": "amine-benali-2032-by-month-twice.hr",
+      "file": "nadir-oukaci-2032-by-month-twice.hr",
       "expect": {
         "valid": false,
         "sealed": "all",

@@ -13,7 +13,7 @@ import (
 // The time of a seal (AOS Seals, section 6; AOS Trust, 3.1 and 5.8), held to
 // the examples of the standard.
 
-const atlasFingerprint = "sha-256:f805d629d9ab45fa9fe39fabf3d7ad8a4c31c352580888bf9e87b0c0dd4900bf"
+const atlasFingerprint = "sha-256:da574f8363812ecf70b4efc57f723c7649cf27b18e1caae39316a44a21afb6e5"
 
 func firstSeal(t *testing.T, name string) SealEntry {
 	t.Helper()
@@ -34,17 +34,17 @@ func decoded(t *testing.T, part string) string {
 }
 
 func TestTheFingerprintOfASealIsTheOneOfTheSpecification(t *testing.T) {
-	if got := SealFingerprint(firstSeal(t, "amine-benali-2026.hr")); got != atlasFingerprint {
+	if got := SealFingerprint(firstSeal(t, "nadir-oukaci-2026.hr")); got != atlasFingerprint {
 		t.Fatalf("fingerprint %s", got)
 	}
 	// the receipt changes nothing in the two strings of the seal: the witnessed file has the same fingerprint
-	if got := SealFingerprint(firstSeal(t, "amine-benali-2026-witnessed.hr")); got != atlasFingerprint {
+	if got := SealFingerprint(firstSeal(t, "nadir-oukaci-2026-witnessed.hr")); got != atlasFingerprint {
 		t.Fatalf("the witnessed file: fingerprint %s", got)
 	}
 }
 
 func TestARequestIsWhatTheSpecificationWrites(t *testing.T) {
-	request, err := WitnessRequest(firstSeal(t, "amine-benali-2026.hr"), testSeed(t, "atlas-conseil"), "https://Directory.Example")
+	request, err := WitnessRequest(firstSeal(t, "nadir-oukaci-2026.hr"), testSeed(t, "atlas-conseil"), "https://Directory.Example")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestARequestIsWhatTheSpecificationWrites(t *testing.T) {
 		t.Fatalf("a request for another directory: %+v", other)
 	}
 	// only the key that sealed asks
-	if _, err := WitnessRequest(firstSeal(t, "amine-benali-2026.hr"), testSeed(t, "numidia-tech"), "directory.example"); err == nil {
+	if _, err := WitnessRequest(firstSeal(t, "nadir-oukaci-2026.hr"), testSeed(t, "numidia-tech"), "directory.example"); err == nil {
 		t.Fatal("a key that did not seal asked for the seal to be witnessed")
 	}
 }
@@ -81,8 +81,8 @@ func TestARequestIsWhatTheSpecificationWrites(t *testing.T) {
 func TestTheTimeOfEachSealOfTheExamples(t *testing.T) {
 	trust := exampleTrust(t)
 	entry := map[string]int64{
-		"amine-benali-2026-witnessed.hr":             2,
-		"amine-benali-2031-revoked-key-witnessed.hr": 4,
+		"nadir-oukaci-2026-witnessed.hr":             2,
+		"nadir-oukaci-2031-revoked-key-witnessed.hr": 4,
 	}
 	names, _ := filepath.Glob(filepath.Join("testdata", "*.hr"))
 	proven := 0
@@ -117,11 +117,11 @@ func TestTheTimeOfEachSealOfTheExamples(t *testing.T) {
 // refused like the one without a receipt.
 func TestWithoutTheDirectoryNoReceiptIsCounted(t *testing.T) {
 	trust := Trust{Keys: exampleTrust(t).Keys}
-	r := VerifyHR(read(t, "amine-benali-2026-witnessed.hr"), trust)
+	r := VerifyHR(read(t, "nadir-oukaci-2026-witnessed.hr"), trust)
 	if !r.Valid || codes(r, "warning") != "witness-unknown" || r.Segments[0].Seals[0].Time.Status != "declared" {
 		t.Fatalf("witnessed, directory unknown: %+v", r)
 	}
-	r = VerifyHR(read(t, "amine-benali-2031-revoked-key-witnessed.hr"), trust)
+	r = VerifyHR(read(t, "nadir-oukaci-2031-revoked-key-witnessed.hr"), trust)
 	if r.Valid || r.Origin != "refused" || codes(r, "error") != "origin-revoked" || codes(r, "warning") != "witness-unknown" {
 		t.Fatalf("revoked key, directory unknown: valid %v, origin %s, %s / %s", r.Valid, r.Origin, codes(r, "error"), codes(r, "warning"))
 	}
@@ -130,8 +130,8 @@ func TestWithoutTheDirectoryNoReceiptIsCounted(t *testing.T) {
 // A revoked key, row by row of AOS Trust, 3.1.
 func TestARevokedKeyIsBelievedOnlyWithAReceiptBefore(t *testing.T) {
 	trust := exampleTrust(t)
-	seal := firstSeal(t, "amine-benali-2031-revoked-key.hr")
-	file, _ := Open(read(t, "amine-benali-2031-revoked-key.hr"))
+	seal := firstSeal(t, "nadir-oukaci-2031-revoked-key.hr")
+	file, _ := Open(read(t, "nadir-oukaci-2031-revoked-key.hr"))
 	raw, header, _ := ReadHeader(file.Segments[0])
 	check := CheckSeal(raw, seal)
 	if !check.Valid {
@@ -171,7 +171,7 @@ func TestTheReceiptsOfTheExamplesAreInTheLogOfTheTestDirectory(t *testing.T) {
 		previous = &hash
 	}
 	trust := exampleTrust(t)
-	for _, name := range []string{"amine-benali-2026-witnessed.hr", "amine-benali-2031-revoked-key-witnessed.hr"} {
+	for _, name := range []string{"nadir-oukaci-2026-witnessed.hr", "nadir-oukaci-2031-revoked-key-witnessed.hr"} {
 		seal := firstSeal(t, name)
 		receipts, _, problem := evidences(seal)
 		if problem != "" || len(receipts) != 1 {
@@ -194,10 +194,10 @@ func TestTheReceiptsOfTheExamplesAreInTheLogOfTheTestDirectory(t *testing.T) {
 // same entries, each to the byte.
 func TestAReceiptPutBesideASealGivesTheWitnessedExample(t *testing.T) {
 	trust := exampleTrust(t)
-	plainFile := read(t, "amine-benali-2026.hr")
+	plainFile := read(t, "nadir-oukaci-2026.hr")
 	receipt, err := MakeReceipt(ReceiptClaim{
 		Fingerprint: atlasFingerprint, KID: "4qe6Wy0zTEqxNYqpYDzp98xeRibXYfR_NvdCpnbyVHI", WitnessedAt: "2026-06-30T15:00:07Z", Directory: "directory.example",
-		Log: LogPlace{Seq: 2, Hash: "sha-256:5cafa78be2119628c7984e9c93140603080613d1bbea6e47587a07d82f0a9de7"},
+		Log: LogPlace{Seq: 2, Hash: "sha-256:21f72a6366e45da0c09dbf00f72cab73061f50c333d62e22d69e760ed365652f"},
 	}, testSeed(t, "aos-test-directory"))
 	if err != nil {
 		t.Fatal(err)
@@ -207,7 +207,7 @@ func TestAReceiptPutBesideASealGivesTheWitnessedExample(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, _ := ReadZip(witnessed, DefaultLimits)
-	want, _ := ReadZip(read(t, "amine-benali-2026-witnessed.hr"), DefaultLimits)
+	want, _ := ReadZip(read(t, "nadir-oukaci-2026-witnessed.hr"), DefaultLimits)
 	if len(got) != len(want) {
 		t.Fatalf("%d entries, want %d", len(got), len(want))
 	}
@@ -223,7 +223,7 @@ func TestAReceiptPutBesideASealGivesTheWitnessedExample(t *testing.T) {
 			t.Fatalf("%s changed", before[i].Name)
 		}
 	}
-	if a, b := firstSeal(t, "amine-benali-2026.hr"), firstSeal(t, "amine-benali-2026-witnessed.hr"); a.Protected != b.Protected || a.Signature != b.Signature {
+	if a, b := firstSeal(t, "nadir-oukaci-2026.hr"), firstSeal(t, "nadir-oukaci-2026-witnessed.hr"); a.Protected != b.Protected || a.Signature != b.Signature {
 		t.Fatal("the seal changed")
 	}
 }
@@ -232,7 +232,7 @@ func TestAReceiptThatIsNotOfTheSealIsNotKept(t *testing.T) {
 	trust := exampleTrust(t)
 	directory := testSeed(t, "aos-test-directory")
 	claim := ReceiptClaim{Fingerprint: atlasFingerprint, KID: "4qe6Wy0zTEqxNYqpYDzp98xeRibXYfR_NvdCpnbyVHI", WitnessedAt: "2026-06-30T15:00:07Z", Directory: "directory.example", Log: LogPlace{Seq: 2, Hash: atlasFingerprint}}
-	seal := firstSeal(t, "amine-benali-2026.hr")
+	seal := firstSeal(t, "nadir-oukaci-2026.hr")
 	receipt := func(change func(c *ReceiptClaim), seed []byte) string {
 		c := claim
 		change(&c)
@@ -257,7 +257,7 @@ func TestAReceiptThatIsNotOfTheSealIsNotKept(t *testing.T) {
 		if found := CheckReceipt(r, seal, trust.Directories); found.Status != "invalid" {
 			t.Errorf("%s: %+v", what, found)
 		}
-		if _, err := AttachReceipt(read(t, "amine-benali-2026.hr"), 0, 0, r, trust.Directories); err == nil {
+		if _, err := AttachReceipt(read(t, "nadir-oukaci-2026.hr"), 0, 0, r, trust.Directories); err == nil {
 			t.Errorf("%s: the receipt was kept", what)
 		}
 	}
@@ -280,7 +280,7 @@ func TestAReceiptThatIsNotOfTheSealIsNotKept(t *testing.T) {
 
 func TestADeclaredDateLaterThanTheProvenOneIsPointedOut(t *testing.T) {
 	trust := exampleTrust(t)
-	seal := firstSeal(t, "amine-benali-2026-witnessed.hr")
+	seal := firstSeal(t, "nadir-oukaci-2026-witnessed.hr")
 	// the segment says 15:00:00, the directory saw the seal at 15:00:07
 	when, found := TimeOf(seal, "2026-06-30T15:05:07Z", trust.Directories)
 	if when.Status != "proven" || len(found) != 0 {
@@ -319,7 +319,7 @@ func TestTheReferenceAcceptsWhatIsWitnessedHere(t *testing.T) {
 		t.Skip("node is not installed")
 	}
 	// a file sealed here, its seal witnessed by a stand-in for the test directory, the receipt put beside it here
-	sealed, err := SealLast(read(t, "amine-benali-2026-unsealed.hr"), testSeed(t, "atlas-conseil"))
+	sealed, err := SealLast(read(t, "nadir-oukaci-2026-unsealed.hr"), testSeed(t, "atlas-conseil"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -78,7 +78,7 @@ func TestReadingOnTheFirstDayLeavesNothingOnDisk(t *testing.T) {
 		t.Fatalf("the first day has no keystore: %v", state)
 	}
 	// a file is read, a copy of it is prepared, and both are let go
-	in := w.want(200, "POST", "/ui/files?name=file.hr", example(t, "amine-benali-2032-by-month.hr"))
+	in := w.want(200, "POST", "/ui/files?name=file.hr", example(t, "nadir-oukaci-2032-by-month.hr"))
 	report := in["report"].(map[string]any)
 	if report["valid"] != true || report["sealed"] != "all" {
 		t.Fatalf("the example is read as it is without a keystore: %v", report)
@@ -162,7 +162,7 @@ func TestALockedKeystoreReadsAndChangesNothing(t *testing.T) {
 	w.want(200, "POST", "/ui/lock", nil)
 
 	// reading goes on
-	in := w.want(200, "POST", "/ui/files?name=file.hr", example(t, "amine-benali-2026.hr"))
+	in := w.want(200, "POST", "/ui/files?name=file.hr", example(t, "nadir-oukaci-2026.hr"))
 	if in["report"].(map[string]any)["valid"] != true {
 		t.Fatal("a locked keystore still reads a file")
 	}
@@ -187,7 +187,7 @@ func TestALockedKeystoreReadsAndChangesNothing(t *testing.T) {
 		}
 	}
 	// nothing is sealed: the file that asks for a seal is read, and stays as it was
-	open := w.want(200, "POST", "/ui/files?name=file.hr", example(t, "amine-benali-2026-unsealed.hr"))
+	open := w.want(200, "POST", "/ui/files?name=file.hr", example(t, "nadir-oukaci-2026-unsealed.hr"))
 	if got, _ := w.call("POST", "/ui/files/"+open["id"].(string)+"/seal", map[string]any{"kid": "x"}); got == 200 {
 		t.Error("a locked keystore sealed a file")
 	}

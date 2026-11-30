@@ -66,7 +66,7 @@ func codes(r *Report, level string) string {
 // The archives themselves may differ: two compressors do not write the same
 // bytes for the same content.
 func TestSealingLaterGivesTheContentOfTheSealedExample(t *testing.T) {
-	sealed, err := SealLast(read(t, "amine-benali-2026-unsealed.hr"), testSeed(t, "atlas-conseil"))
+	sealed, err := SealLast(read(t, "nadir-oukaci-2026-unsealed.hr"), testSeed(t, "atlas-conseil"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestSealingLaterGivesTheContentOfTheSealedExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := ReadZip(read(t, "amine-benali-2026.hr"), DefaultLimits)
+	want, err := ReadZip(read(t, "nadir-oukaci-2026.hr"), DefaultLimits)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,22 +90,22 @@ func TestSealingLaterGivesTheContentOfTheSealedExample(t *testing.T) {
 
 func TestOnlyAnUnsealedLastSegmentIsSealedLater(t *testing.T) {
 	seed := testSeed(t, "atlas-conseil")
-	if _, err := SealLast(read(t, "amine-benali-2026.hr"), seed); err == nil || !strings.Contains(err.Error(), "already bears seals") {
+	if _, err := SealLast(read(t, "nadir-oukaci-2026.hr"), seed); err == nil || !strings.Contains(err.Error(), "already bears seals") {
 		t.Fatalf("a sealed segment was sealed again: %v", err)
 	}
 	// the mixed file: its unsealed segment is the second of three, and stays as it is
-	if _, err := SealLast(read(t, "amine-benali-2030-mixed.hr"), seed); err == nil {
+	if _, err := SealLast(read(t, "nadir-oukaci-2030-mixed.hr"), seed); err == nil {
 		t.Fatal("a file whose last segment is sealed was sealed again")
 	}
 }
 
 func TestSealingLeavesTheHeaderAsItWas(t *testing.T) {
-	before, _ := Open(read(t, "amine-benali-2026-unsealed.hr"))
+	before, _ := Open(read(t, "nadir-oukaci-2026-unsealed.hr"))
 	seed, _, err := GenerateKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	sealed, err := SealLast(read(t, "amine-benali-2026-unsealed.hr"), seed)
+	sealed, err := SealLast(read(t, "nadir-oukaci-2026-unsealed.hr"), seed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestTheReferenceAcceptsAFileSealedHere(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node is not installed")
 	}
-	sealed, err := SealLast(read(t, "amine-benali-2026-unsealed.hr"), testSeed(t, "atlas-conseil"))
+	sealed, err := SealLast(read(t, "nadir-oukaci-2026-unsealed.hr"), testSeed(t, "atlas-conseil"))
 	if err != nil {
 		t.Fatal(err)
 	}

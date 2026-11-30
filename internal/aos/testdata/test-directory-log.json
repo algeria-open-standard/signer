@@ -1,6 +1,6 @@
 {
   "size": 6,
-  "head": "sha-256:04afa9265c799a6763687a9336f0bc27cbf6d4ca2fb4d3c9e97123a18a8ca606",
+  "head": "sha-256:8162abef17aef3c7c9e69fc484602989e99129283cde5998cb36d24527be0a11",
   "entries": [
     {
       "seq": 1,
@@ -33,10 +33,10 @@
       "kid": null,
       "holder": null,
       "detail": {
-        "fingerprint": "sha-256:f805d629d9ab45fa9fe39fabf3d7ad8a4c31c352580888bf9e87b0c0dd4900bf"
+        "fingerprint": "sha-256:da574f8363812ecf70b4efc57f723c7649cf27b18e1caae39316a44a21afb6e5"
       },
       "previous": "sha-256:981148f4955012b53552155922ad4f4539e77cb1da7c5fa9639f48b83d160d02",
-      "hash": "sha-256:5cafa78be2119628c7984e9c93140603080613d1bbea6e47587a07d82f0a9de7"
+      "hash": "sha-256:21f72a6366e45da0c09dbf00f72cab73061f50c333d62e22d69e760ed365652f"
     },
     {
       "seq": 3,
@@ -59,8 +59,8 @@
       "detail": {
         "algorithm": "EdDSA"
       },
-      "previous": "sha-256:5cafa78be2119628c7984e9c93140603080613d1bbea6e47587a07d82f0a9de7",
-      "hash": "sha-256:add3699ec62ef151733729ce3bf2a906d07d1155c3cad4854cc5c5ebb881462d"
+      "previous": "sha-256:21f72a6366e45da0c09dbf00f72cab73061f50c333d62e22d69e760ed365652f",
+      "hash": "sha-256:f9aebdcf42435c5b6e27d1cd37bbfddeec208561a1069aa4ce133baca61bad5f"
     },
     {
       "seq": 4,
@@ -69,10 +69,10 @@
       "kid": null,
       "holder": null,
       "detail": {
-        "fingerprint": "sha-256:86c5e0637da3eacb45924445d93f56f2c506a6de9dfc76f586b1c183f5f0157e"
+        "fingerprint": "sha-256:65c73ba0f14b7e504e892635ff08e1328949a2f61560159d00766d9136e5dc9d"
       },
-      "previous": "sha-256:add3699ec62ef151733729ce3bf2a906d07d1155c3cad4854cc5c5ebb881462d",
-      "hash": "sha-256:ff26f2c3ff54e780d0ea1b50ae0bd4f886d1551dc9bc3ef4a8bc9fc3e332a768"
+      "previous": "sha-256:f9aebdcf42435c5b6e27d1cd37bbfddeec208561a1069aa4ce133baca61bad5f",
+      "hash": "sha-256:5802ebd69036b72ca6179a07ef1465c8a757caa137267ea744e57b3cb6b87a87"
     },
     {
       "seq": 5,
@@ -96,8 +96,8 @@
         "reason": "compromised",
         "since": "2032-03-01T00:00:00Z"
       },
-      "previous": "sha-256:ff26f2c3ff54e780d0ea1b50ae0bd4f886d1551dc9bc3ef4a8bc9fc3e332a768",
-      "hash": "sha-256:37594d7e03e42798f9eef389342d75b93f3a8cfe2176df3b4c14861921777be4"
+      "previous": "sha-256:5802ebd69036b72ca6179a07ef1465c8a757caa137267ea744e57b3cb6b87a87",
+      "hash": "sha-256:5df95dbf0dede4d1f95df1c97ee26307265c1e4798d7aaa8a8a3424614c62a23"
     },
     {
       "seq": 6,
@@ -106,10 +106,10 @@
       "kid": null,
       "holder": null,
       "detail": {
-        "fingerprint": "sha-256:067f197300efbb71452c9a0058b3e585c14d25ecaf5bd3d02a36c3b791e626ca"
+        "fingerprint": "sha-256:8b54dec2fa404a9e6c8ca4164e1883212ec927ebcf13c1d27481d2121c94278e"
       },
-      "previous": "sha-256:37594d7e03e42798f9eef389342d75b93f3a8cfe2176df3b4c14861921777be4",
-      "hash": "sha-256:04afa9265c799a6763687a9336f0bc27cbf6d4ca2fb4d3c9e97123a18a8ca606"
+      "previous": "sha-256:5df95dbf0dede4d1f95df1c97ee26307265c1e4798d7aaa8a8a3424614c62a23",
+      "hash": "sha-256:8162abef17aef3c7c9e69fc484602989e99129283cde5998cb36d24527be0a11"
     }
   ]
 }

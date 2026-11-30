@@ -33,15 +33,15 @@ func identityOf(t *testing.T, name string, segment int) Identity {
 }
 
 func TestTheSamePersonOutOfBothVersions(t *testing.T) {
-	old := identityOf(t, "amine-benali-2026.hr", 0)
-	now := identityOf(t, "amine-benali-2026-parts-0.2.hr", 0)
+	old := identityOf(t, "nadir-oukaci-2026.hr", 0)
+	now := identityOf(t, "nadir-oukaci-2026-parts-0.2.hr", 0)
 	if old.Version != "0.1" || now.Version != "0.2" {
 		t.Fatalf("versions: %q and %q", old.Version, now.Version)
 	}
 	for _, id := range []Identity{old, now} {
 		p := id.Person
 		got := []string{p.FamilyName, p.GivenNames, p.Birth.Date, p.Birth.Place, p.Gender}
-		want := []string{"Benali", "Amine", "1994-05-17", "البليدة", "M"}
+		want := []string{"Oukaci", "Nadir", "1994-05-17", "البليدة", "M"}
 		if strings.Join(got, "|") != strings.Join(want, "|") {
 			t.Errorf("version %s: got %v, want %v", id.Version, got, want)
 		}
@@ -50,7 +50,7 @@ func TestTheSamePersonOutOfBothVersions(t *testing.T) {
 		t.Errorf("one person, two subjects: %+v %+v", subjectOf(old), subjectOf(now))
 	}
 	// the mixed file: a segment of each version, about one person
-	if a, b := identityOf(t, "amine-benali-2028-parts-0.1-and-0.2.hr", 0), identityOf(t, "amine-benali-2028-parts-0.1-and-0.2.hr", 1); a.Version != "0.1" || b.Version != "0.2" || subjectOf(a).civil != subjectOf(b).civil {
+	if a, b := identityOf(t, "nadir-oukaci-2028-parts-0.1-and-0.2.hr", 0), identityOf(t, "nadir-oukaci-2028-parts-0.1-and-0.2.hr", 1); a.Version != "0.1" || b.Version != "0.2" || subjectOf(a).civil != subjectOf(b).civil {
 		t.Errorf("mixed file: %s %+v, %s %+v", a.Version, subjectOf(a), b.Version, subjectOf(b))
 	}
 }
@@ -73,7 +73,7 @@ func TestTheDateOfBirthIsReadWhereTheVersionKeepsIt(t *testing.T) {
 
 func TestAPartOfAnUnknownVersionIsKeptAndSaid(t *testing.T) {
 	issuer := Party{Name: "SARL Gamma", Country: "DZ", Identifiers: []Identifier{{Scheme: "dz:nif", Value: "000016000000009"}}}
-	identity := `{"type":"hr.identity","version":"0.9","person":{"familyName":"Benali","givenNames":"Amine","birthDate":"1994-05-17"}}` + "\n"
+	identity := `{"type":"hr.identity","version":"0.9","person":{"familyName":"Oukaci","givenNames":"Nadir","birthDate":"1994-05-17"}}` + "\n"
 	employment := `{"type":"hr.employment","version":"0.2"}` + "\n"
 	parts := []Part{
 		{Path: "parts/identity.json", Type: PartIdentity, MediaType: "application/json", Data: []byte(identity)},

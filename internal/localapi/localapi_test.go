@@ -102,7 +102,7 @@ func field(t *testing.T, body []byte, name string) string {
 
 func unsealed(t *testing.T) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "aos", "testdata", "amine-benali-2026-unsealed.hr"))
+	data, err := os.ReadFile(filepath.Join("..", "aos", "testdata", "nadir-oukaci-2026-unsealed.hr"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestASealWaitsForThePersonAndIsNeverSetWithoutThem(t *testing.T) {
 	if res, body := b.do(call{method: "GET", path: "/v1/status", origin: ojoor}); !strings.Contains(string(body), `"allowed":true`) || !strings.Contains(string(body), `"locked":false`) {
 		t.Fatalf("status of an allowed origin: %d %s", res.StatusCode, body)
 	}
-	res, body := b.do(call{method: "POST", path: "/v1/seals", origin: ojoor, body: unsealed(t), headers: map[string]string{"X-AOS-Filename": "amine%20benali.hr"}})
+	res, body := b.do(call{method: "POST", path: "/v1/seals", origin: ojoor, body: unsealed(t), headers: map[string]string{"X-AOS-Filename": "nadir%20oukaci.hr"}})
 	if res.StatusCode != http.StatusAccepted || field(t, body, "status") != "pending" {
 		t.Fatalf("seal request: %d %s", res.StatusCode, body)
 	}
@@ -192,7 +192,7 @@ func TestASealWaitsForThePersonAndIsNeverSetWithoutThem(t *testing.T) {
 	}
 	// the window shows who asks and whose file it is
 	waiting := b.app.Requests()
-	if len(waiting) != 1 || waiting[0].Requester != ojoor || waiting[0].File.Person != "Amine Benali" || waiting[0].File.Issuer.Name != "SARL Atlas Conseil" || waiting[0].File.Name != "amine benali.hr" {
+	if len(waiting) != 1 || waiting[0].Requester != ojoor || waiting[0].File.Person != "Nadir Oukaci" || waiting[0].File.Issuer.Name != "SARL Atlas Conseil" || waiting[0].File.Name != "nadir oukaci.hr" {
 		t.Fatalf("what the person sees: %+v", waiting)
 	}
 	// another requester cannot see or take this request
@@ -222,7 +222,7 @@ func TestASealWaitsForThePersonAndIsNeverSetWithoutThem(t *testing.T) {
 		t.Fatalf("what came back is not sealed by the key chosen: %+v", report)
 	}
 	journal := b.app.Journal()
-	if len(journal) != 1 || journal[0].Requester != ojoor || journal[0].Person != "Amine Benali" || journal[0].KID != b.key.KID {
+	if len(journal) != 1 || journal[0].Requester != ojoor || journal[0].Person != "Nadir Oukaci" || journal[0].KID != b.key.KID {
 		t.Fatalf("journal: %+v", journal)
 	}
 	// the reference tool accepts it, when it is at hand
@@ -253,7 +253,7 @@ func TestARefusalAndAFileThatCannotBeSealed(t *testing.T) {
 		t.Fatalf("a refused request gave a file: %d", res.StatusCode)
 	}
 	// already sealed: said at once, the person is not asked
-	already, _ := os.ReadFile(filepath.Join("..", "aos", "testdata", "amine-benali-2026.hr"))
+	already, _ := os.ReadFile(filepath.Join("..", "aos", "testdata", "nadir-oukaci-2026.hr"))
 	res, body := b.do(call{method: "POST", path: "/v1/seals", origin: ojoor, body: already})
 	if res.StatusCode != http.StatusUnprocessableEntity || field(t, body, "reason") != "sealed" {
 		t.Fatalf("a sealed file: %d %s", res.StatusCode, body)
